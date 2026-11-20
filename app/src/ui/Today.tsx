@@ -45,6 +45,22 @@ import { dayOf, slotOf, SLOT_LABELS, SWITCHABLE_SLOTS, type Slot } from "../doma
 import { isSkippedToday } from "../domain/skip.ts";
 import { daysDone, recentActivity, totalActiveDays } from "../domain/progress.ts";
 import type { RoutineStore } from "../data/useRoutine.ts";
+import { setTraySummary } from "../platform/desktop.ts";
+import { triggerHaptic } from "../platform/mobile.ts";
+import {
+  exactAlarmStatus,
+  notifyKind,
+  openExactAlarmSettings,
+  requestPermission,
+  status as notifyStatus,
+  type NotifyStatus,
+} from "../platform/notify.ts";
+
+export interface TodayFocusRequest {
+  slot?: Slot;
+  cardId?: string;
+  nonce: number;
+}
 
 export interface TodayProps {
   cards: Card[];
@@ -55,6 +71,8 @@ export interface TodayProps {
   /** 提醒（App 级设置；绑在卡上的那一条也在里面） */
   reminders?: Reminder[];
   onRemindersChange?: ChangeReminders;
+  /** 授权后立刻重排提醒 */
+  onRefreshSchedule?: () => void;
   /** 跳到某篇文章（卡片展开态里的「出自」） */
   onOpenArticle?: (path: string) => void;
   /** 每个模式各自有没有卡带版本 */
@@ -66,6 +84,10 @@ export interface TodayProps {
    * 盖章记录要重新读一遍，不然界面还摆着旧的那一份。
    */
   refreshKey?: number;
+  /** 点提醒通知或托盘快捷入口时，落到对应时段或展开对应卡片 */
+  focusRequest?: TodayFocusRequest | null;
+  /** 注册返回键处理函数（Android 硬件返回键优先收起展开卡片 / 退出整理） */
+  onBackRegister?: (fn: () => boolean) => void;
 }
 
 const DOT_DAYS = 14;
@@ -82,16 +104,23 @@ export function Today({
   routine,
   reminders,
   onRemindersChange,
+  onRefreshSchedule,
   onOpenArticle,
   modeVariants,
   hasSegments,
   refreshKey = 0,
+  focusRequest,
+  onBackRegister,
 }: TodayProps) {
   const cond = useConditions(refreshKey);
   const { mode, tags, onTag, ageKnown, onSkipAgePrompt } = cond;
   const [events, setEvents] = useState<DoneEvent[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [condOpen, setCondOpen] = useState(false);
+  const [onlyUndone, setOnlyUndone] = useState(false);
+  const [mobilePromptDismissed, setMobilePromptDismissed] = useState(false);
+  const [nativeNotify, setNativeNotify] = useState<NotifyStatus | null>(null);
+  const [nativeExact, setNativeExact] = useState<{ needed: boolean; granted: boolean } | null>(null);
   const [packOffset, setPackOffset] = useState(0);
   /**
    * 发现这一批的卡 id。
@@ -150,6 +179,69 @@ export function Today({
     const t = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(t);
   }, []);
+
+  // 手机端检查通知与精确闹钟权限（仅查询，绝不主动弹系统授权页）
+  useEffect(() => {
+    if (notifyKind() !== "native") return;
+    void notifyStatus().then(setNativeNotify);
+    void exactAlarmStatus().then(setNativeExact);
+  }, []);
+
+  // 注册返回键处理（Android 硬件返回键）与 Escape 键快捷收起
+  useEffect(() => {
+    const handleBack = () => {
+      if (sorting) {
+        setSorting(false);
+        return true;
+      }
+      if (expanded) {
+        setExpanded(null);
+        return true;
+      }
+      if (habitForm) {
+        setHabitForm(null);
+        return true;
+      }
+      return false;
+    };
+    onBackRegister?.(handleBack);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (handleBack()) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      onBackRegister?.(() => false);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [sorting, expanded, habitForm, onBackRegister]);
+
+  // 响应通知点击或托盘快捷入口：切时段 / 展开目标卡片并滚动到视野内
+  useEffect(() => {
+    if (!focusRequest) return;
+    setSorting(false);
+    if (focusRequest.slot) {
+      setSlotPick(focusRequest.slot);
+    } else if (focusRequest.cardId) {
+      const targetCard = cards.find((c) => c.id === focusRequest.cardId);
+      if (
+        targetCard?.slot &&
+        (SWITCHABLE_SLOTS as string[]).includes(targetCard.slot)
+      ) {
+        setSlotPick(targetCard.slot as Slot);
+      }
+    }
+    if (focusRequest.cardId) {
+      setOnlyUndone(false);
+      setLogOpen(true);
+      setExpanded(focusRequest.cardId);
+      const id = focusRequest.cardId;
+      requestAnimationFrame(() => {
+        const el = document.querySelector(`[data-card-unit="${CSS.escape(id)}"]`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  }, [focusRequest, cards]);
 
   const today = dayOf(now.getTime());
   const clockSlot = slotOf(now.getTime());
@@ -249,8 +341,32 @@ export function Today({
 
   // 撤销过的周期完成仍留在历史里，但今天这一格不该再算盖过印
   const doneToday = events.filter((e) => e.date === today && e.periodDone !== false).length;
+  const doneCardIdsToday = useMemo(
+    () =>
+      new Set(
+        events
+          .filter((e) => e.date === today && e.periodDone !== false)
+          .map((e) => e.cardId),
+      ),
+    [events, today],
+  );
+  const undoneMine = useMemo(
+    () => mine.filter((c) => !doneCardIdsToday.has(c.id)),
+    [mine, doneCardIdsToday],
+  );
+  const visibleMine = onlyUndone ? undoneMine : mine;
   const activeDays = totalActiveDays(events);
   const dots = recentActivity(events, DOT_DAYS, today);
+
+  // 同步剩余待办数到桌面端托盘菜单与提示
+  useEffect(() => {
+    if (loading || !routine.ready) return;
+    setTraySummary({
+      remaining: undoneMine.length,
+      done: doneToday,
+      slotLabel: SLOT_LABELS[slot],
+    });
+  }, [loading, routine.ready, undoneMine.length, doneToday, slot]);
 
   async function toggle(card: Card) {
     const cadence = routine.cadenceOf(card.id);
@@ -303,6 +419,7 @@ export function Today({
         ts: Date.now(),
         ...(periodic ? { periodDone: true, periodCadence } : {}),
       });
+      triggerHaptic();
       if (periodic) {
         setFlash(`${periodDoneText(cadence)}：「${cardNameOf(card)}」收起来了。`);
       }
@@ -460,9 +577,76 @@ export function Today({
         <header class="lg-list-head">
           <h2>{sorting ? "整理日常" : SLOT_LABELS[slot] + "清单"}</h2>
           {!sorting && !loading && routine.ready && mine.length > 0 ? (
-            <span>点卡名看做法 · 做完盖印</span>
+            <div class="lg-list-head-right">
+              <span>点卡名看做法 · 做完盖印</span>
+              <button
+                type="button"
+                class="lg-filter-btn"
+                aria-pressed={onlyUndone}
+                onClick={() => setOnlyUndone((v) => !v)}
+              >
+                {onlyUndone
+                  ? `显示全部（${mine.length}）`
+                  : `只看未完成（剩 ${undoneMine.length}）`}
+              </button>
+            </div>
           ) : null}
         </header>
+        {/* 手机端首次权限一步引导：不抢屏，用户点按钮才触发系统授权 */}
+        {!sorting &&
+        !mobilePromptDismissed &&
+        nativeNotify &&
+        (nativeNotify.permission === "default" ||
+          (nativeNotify.permission === "granted" && nativeExact?.needed && !nativeExact.granted)) ? (
+          <div class="lg-mobile-banner" role="region" aria-label="提醒权限提示">
+            <p>
+              {nativeNotify.permission === "default"
+                ? "还没允许通知 —— 允许后，早晚和单卡提醒才会准点响。"
+                : "允许「闹钟和提醒」后，提醒才会准点响（不会晚几分钟）。"}
+            </p>
+            <div class="lg-btn-row">
+              {nativeNotify.permission === "default" ? (
+                <button
+                  type="button"
+                  class="lg-btn"
+                  onClick={async () => {
+                    const s = await requestPermission();
+                    setNativeNotify(s);
+                    if (s.permission === "granted") {
+                      onRefreshSchedule?.();
+                      setFlash("通知已开启，提醒会按时响。");
+                    }
+                  }}
+                >
+                  允许通知
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  class="lg-btn"
+                  onClick={async () => {
+                    await openExactAlarmSettings();
+                    const next = await exactAlarmStatus();
+                    setNativeExact(next);
+                    if (next.granted) {
+                      onRefreshSchedule?.();
+                      setFlash("精确提醒已开启，提醒重新排过了。");
+                    }
+                  }}
+                >
+                  去允许精确提醒
+                </button>
+              )}
+              <button
+                type="button"
+                class="lg-linkbtn"
+                onClick={() => setMobilePromptDismissed(true)}
+              >
+                暂不
+              </button>
+            </div>
+          </div>
+        ) : null}
         {/* 年龄档只影响少数分档卡，但默认成人不等于用户选过。
             先问一次（可跳过），否则 70+ 用户会在不知情时拿到成人动作。 */}
         {!loading && routine.ready && ageKnown === false ? (
@@ -592,9 +776,25 @@ export function Today({
             </p>
             <SlotSwitch slot={slot} onPick={setSlotPick} />
           </div>
+        ) : onlyUndone && visibleMine.length === 0 ? (
+          <div class="lg-empty">
+            <h2>{SLOT_LABELS[slot]}这一段都做完了</h2>
+            <p>
+              共 <span class="tabular">{mine.length}</span> 件已全部盖印。
+            </p>
+            <div class="lg-btn-row" style="margin-top:12px">
+              <button
+                type="button"
+                class="lg-btn lg-btn-ghost"
+                onClick={() => setOnlyUndone(false)}
+              >
+                查看已完成
+              </button>
+            </div>
+          </div>
         ) : (
           <TodayLog
-            cards={mine}
+            cards={visibleMine}
             names={names}
             mode={mode}
             tags={tags}

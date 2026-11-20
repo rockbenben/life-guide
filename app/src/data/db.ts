@@ -161,6 +161,35 @@ function db(): Promise<IDBPDatabase<LifeDB>> {
   return dbPromise;
 }
 
+const localChangeListeners = new Set<() => void>();
+
+/**
+ * 订阅本地用户数据改动（盖章、日常清单、习惯、同步设置项）。
+ *
+ * 用于触发短防抖同步推送；远端合入（commitSyncPayload）与 setSettingAt
+ * 不触发它，避免收到远端数据后再空推一轮。
+ */
+export function onLocalDataChanged(cb: () => void): () => void {
+  localChangeListeners.add(cb);
+  return () => {
+    localChangeListeners.delete(cb);
+  };
+}
+
+function notifyLocalDataChanged(): void {
+  for (const cb of localChangeListeners) {
+    try {
+      cb();
+    } catch {
+      // 订阅方异常不影响写入本身
+    }
+  }
+}
+
+function isSyncedSettingKey(key: string): boolean {
+  return (SYNCED_SETTING_KEYS as readonly string[]).includes(key);
+}
+
 /** 创建事件时分配独立身份，发生时间只用于排序与日期计算。 */
 export async function addEvent(
   e: Omit<DoneEvent, "eventId"> & { eventId?: string },
@@ -169,6 +198,7 @@ export async function addEvent(
   await (
     await db()
   ).add("events", { ...e, eventId, updatedAt: e.updatedAt ?? nowTick() });
+  notifyLocalDataChanged();
   return eventId;
 }
 
@@ -188,6 +218,7 @@ export async function putEvents(events: DoneEvent[]): Promise<string[]> {
  */
 export async function updateEvent(e: DoneEvent): Promise<void> {
   await (await db()).put("events", { ...e, updatedAt: nowTick() });
+  notifyLocalDataChanged();
 }
 
 /** 取一条记录。 */
@@ -229,6 +260,7 @@ export async function removeEvent(eventId: string): Promise<void> {
   });
   await tx.objectStore("events").delete(eventId);
   await tx.done;
+  notifyLocalDataChanged();
 }
 
 export async function allEvents(): Promise<DoneEvent[]> {
@@ -268,6 +300,7 @@ export async function allSettings(): Promise<SettingRow[]> {
 /** 写一项设置，顺带记下写入时刻。 */
 export async function setSetting(key: string, value: unknown): Promise<void> {
   await (await db()).put("settings", { key, value, updatedAt: nowTick() });
+  if (isSyncedSettingKey(key)) notifyLocalDataChanged();
 }
 
 /** 在同一事务中读取并更新设置。返回 undefined 表示无需写入。 */
@@ -276,14 +309,17 @@ export async function updateSetting(
   update: (value: unknown) => unknown,
 ): Promise<void> {
   const tx = (await db()).transaction("settings", "readwrite");
+  let wrote = false;
   try {
     const row = await tx.store.get(key);
     const value = update(row?.value);
     if (value !== undefined) {
       absorbTick(row?.updatedAt ?? 0);
       await tx.store.put({ key, value, updatedAt: nowTick() });
+      wrote = true;
     }
     await tx.done;
+    if (wrote && isSyncedSettingKey(key)) notifyLocalDataChanged();
   } catch (error) {
     try {
       tx.abort();
@@ -321,6 +357,7 @@ export async function clearEvents(): Promise<void> {
   }
   await tx.objectStore("events").clear();
   await tx.done;
+  notifyLocalDataChanged();
 }
 
 /** 整份恢复只替换备份拥有的数据，设备身份和凭据留在本机。 */
@@ -374,6 +411,7 @@ export async function replaceUserData(data: {
       .objectStore("settings")
       .put({ key: "syncClock", value: clock.value, updatedAt: clock.value });
     await tx.done;
+    notifyLocalDataChanged();
   } catch (error) {
     try {
       tx.abort();
@@ -407,6 +445,7 @@ export async function putCustomHabit(habit: CustomHabit): Promise<void> {
     ...habit,
     updatedAt: habit.updatedAt ?? nowTick(),
   });
+  notifyLocalDataChanged();
 }
 
 /**
@@ -425,6 +464,7 @@ export async function deleteCustomHabit(id: string): Promise<void> {
   });
   await tx.objectStore("custom").delete(id);
   await tx.done;
+  notifyLocalDataChanged();
 }
 
 /** 取一条习惯。 */

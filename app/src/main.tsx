@@ -3,10 +3,11 @@ import { lazy, Suspense } from "preact/compat";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { registerSW } from "virtual:pwa-register";
 
-import { Today } from "./ui/Today.tsx";
+import { Today, type TodayFocusRequest } from "./ui/Today.tsx";
 import { buildFormerMap } from "./domain/former.ts";
 import type { Card } from "./domain/routine.ts";
 import { variantAvailability } from "./domain/routine.ts";
+import { SWITCHABLE_SLOTS, type Slot } from "./domain/day.ts";
 import type { ManualArticle, ManualIndexEntry } from "./domain/manual.ts";
 import { getSetting, updateSetting, initClock } from "./data/db.ts";
 import { useRoutine } from "./data/useRoutine.ts";
@@ -20,7 +21,9 @@ import {
   type ChangeReminders,
   type Reminder,
 } from "./domain/reminders.ts";
-import { onReminderDue, schedule } from "./platform/notify.ts";
+import { onReminderClick, onReminderDue, schedule } from "./platform/notify.ts";
+import { onTrayAction } from "./platform/desktop.ts";
+import { listenNativeBackButton } from "./platform/mobile.ts";
 
 /**
  * Service Worker 只在浏览器里注册。
@@ -118,12 +121,17 @@ export function App() {
     { path: string; anchor: string | null }[]
   >([]);
 
-  /**
-   * 数据在别处被换掉时（导入备份）：拧一下这个数，
+  /** 数据在别处被换掉时（导入备份）：拧一下这个数，
    * 清单与条件就重新从库里读一次。
    * 不然它们还摆着旧值，用户改一下就把刚导入的那份盖掉了。
    */
   const [dataEpoch, setDataEpoch] = useState(0);
+  /** 点提醒通知或托盘快捷入口时，把今天页落到对应时段或展开对应卡片 */
+  const [todayFocus, setTodayFocus] = useState<TodayFocusRequest | null>(null);
+  /** Ctrl+K / `/` 快捷搜索手册时递增，聚焦搜索框 */
+  const [manualSearchTick, setManualSearchTick] = useState(0);
+  /** 今天页注册的返回键处理器（先收起卡片或退出整理） */
+  const todayBackRef = useRef<(() => boolean) | null>(null);
 
   /**
    * 「我的日常」：清单 + 用户自己加的习惯。
@@ -156,7 +164,7 @@ export function App() {
     setReminders(sanitizeReminders(await getSetting("reminders", undefined)));
     setDataEpoch((e) => e + 1);
   }, [cards, tryMigrate]);
-  useAutoSync(!loading && !error, {
+  const syncStatus = useAutoSync(!loading && !error, {
     prepare: async () => {
       if (migrationPending.current) await refreshUserData();
       return !migrationPending.current;
@@ -287,10 +295,90 @@ export function App() {
   };
 
   /** 换页：地址栏也跟着变（网页的前进后退因此能换页，链接也能直接进某一页） */
-  function goTab(next: Tab) {
+  const goTab = useCallback((next: Tab) => {
     setTab(next);
     if (window.location.hash !== `#${next}`) window.location.hash = next;
-  }
+  }, []);
+
+  // 点击提醒通知（桌面端 / 手机端）→ 直达对应时段或卡片
+  useEffect(() => {
+    return onReminderClick((target) => {
+      const slot =
+        target.slot && (SWITCHABLE_SLOTS as string[]).includes(target.slot)
+          ? (target.slot as Slot)
+          : undefined;
+      goTab("today");
+      if (slot || target.cardId) {
+        setTodayFocus({ slot, cardId: target.cardId, nonce: Date.now() });
+      }
+    });
+  }, [goTab]);
+
+  // 桌面托盘快捷操作（切时段 / 打开手册 / 立即同步）
+  useEffect(() => {
+    return onTrayAction((action) => {
+      if (action.type === "sync") {
+        void syncStatus.triggerSync();
+      } else if (action.type === "tab") {
+        if (action.value === "manual") {
+          setManualPath(null);
+          setManualAnchor(null);
+          setManualHistory([]);
+        }
+        goTab(action.value);
+      } else if (action.type === "slot") {
+        goTab("today");
+        setTodayFocus({ slot: action.value, nonce: Date.now() });
+      }
+    });
+  }, [goTab, syncStatus.triggerSync]);
+
+  // 快捷搜索：Ctrl+K / Cmd+K 或不在输入框时按 `/` → 直达手册搜索
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        !!target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      const isCmdK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+      const isSlash = !e.ctrlKey && !e.metaKey && !e.altKey && e.key === "/" && !inEditable;
+      if (!isCmdK && !isSlash) return;
+      e.preventDefault();
+      setManualPath(null);
+      setManualAnchor(null);
+      setManualHistory([]);
+      ensureManual();
+      goTab("manual");
+      setManualSearchTick((n) => n + 1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [ensureManual, goTab]);
+
+  // Android 硬件返回键：按层级退回（展开卡/整理 → 文章 → 手册/设置 → 今天 → 退出）
+  useEffect(() => {
+    return listenNativeBackButton(() => {
+      if (tab === "manual") {
+        if (manualPath) {
+          backToArticleList();
+          return true;
+        }
+        goTab("today");
+        return true;
+      }
+      if (tab === "settings") {
+        goTab("today");
+        return true;
+      }
+      if (todayBackRef.current?.()) {
+        return true;
+      }
+      return false;
+    });
+  }, [tab, manualPath, manualHistory, goTab]);
 
   // 地址栏变了（导航按钮 / 用户前进后退）→ 跟着变
   useEffect(() => {
@@ -368,6 +456,36 @@ export function App() {
               <UiIcon name={t.id} />{t.label}
             </button>
           ))}
+          {syncStatus.enabled ? (
+            <button
+              type="button"
+              class="lg-nav-sync"
+              data-state={syncStatus.state}
+              disabled={syncStatus.state === "syncing"}
+              title={
+                syncStatus.message
+                  ? `多设备同步：${syncStatus.message}（点击立即同步）`
+                  : "点击立即同步"
+              }
+              aria-label={
+                syncStatus.state === "syncing"
+                  ? "正在同步"
+                  : syncStatus.state === "error"
+                    ? "同步异常，点击重试"
+                    : "立即同步"
+              }
+              onClick={() => void syncStatus.triggerSync()}
+            >
+              <span class="lg-sync-dot" aria-hidden="true" />
+              <span class="lg-nav-sync-text">
+                {syncStatus.state === "syncing"
+                  ? "同步中"
+                  : syncStatus.state === "error"
+                    ? "同步异常"
+                    : "同步"}
+              </span>
+            </button>
+          ) : null}
         </nav>
 
         <div key={tab} class="page-fade">
@@ -402,10 +520,15 @@ export function App() {
               routine={routine}
               reminders={reminders}
               onRemindersChange={changeReminders}
+              onRefreshSchedule={() => setTick((t) => t + 1)}
               onOpenArticle={openArticle}
               modeVariants={modeVariants}
               hasSegments={hasSegments}
               refreshKey={dataEpoch}
+              focusRequest={todayFocus}
+              onBackRegister={(fn) => {
+                todayBackRef.current = fn;
+              }}
             />
           ) : tab === "manual" ? (
             <Manual
@@ -435,6 +558,7 @@ export function App() {
               }}
               onNeedManual={ensureManual}
               onRetry={retryManual}
+              searchFocusTick={manualSearchTick}
             />
           ) : (
             <Settings
@@ -445,6 +569,7 @@ export function App() {
               scheduleFailed={scheduleFailed}
               refreshKey={dataEpoch}
               onDataImported={refreshUserData}
+              onSyncConfigChanged={() => void syncStatus.refreshEnabled()}
               skipped={routine.skipped}
               routine={routine.ids}
             />

@@ -25,6 +25,28 @@ contextBridge.exposeInMainWorld("lifeGuide", {
    * 渲染层答了（重新排一份）才会一直响下去 —— 别当成单向通知。
    */
   onReminderDue: (cb) => ipcRenderer.on("life-guide:reminder-due", (_e, id) => cb(id)),
+  /** 点击原生提醒通知：直达对应时段或卡片，调用返回的函数可退订。 */
+  onReminderClick: (cb) => {
+    const channel = "life-guide:reminder-click";
+    const listener = (_event, target) => cb(target);
+    ipcRenderer.on(channel, listener);
+    return () => {
+      ipcRenderer.removeListener(channel, listener);
+    };
+  },
+  /** 开机自启（静默缩到托盘） */
+  getAutoStart: () => ipcRenderer.invoke("life-guide:autostart-get"),
+  setAutoStart: (enabled) => ipcRenderer.invoke("life-guide:autostart-set", Boolean(enabled)),
+  /** 托盘状态与快捷操作 */
+  setTraySummary: (summary) => ipcRenderer.send("life-guide:tray-summary", summary),
+  onTrayAction: (cb) => {
+    const channel = "life-guide:tray-action";
+    const listener = (_event, action) => cb(action);
+    ipcRenderer.on(channel, listener);
+    return () => {
+      ipcRenderer.removeListener(channel, listener);
+    };
+  },
   /**
    * 自动更新：查、下载、重启装上。
    *

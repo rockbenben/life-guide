@@ -12,7 +12,7 @@
  * sandbox 打开；网页权限默认全拒（只需要 app:// 里的静态资源）；
  * 打包时用 fuses 关掉 runAsNode / NODE_OPTIONS，并只从 app.asar 加载代码。
  */
-import { app, BrowserWindow, Menu, session, shell } from "electron";
+import { app, BrowserWindow, Menu, globalShortcut, ipcMain, session, shell } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,9 @@ const devServer = process.env.LIFE_GUIDE_DEV_SERVER;
 
 /** 开发时按 X 键要能结束进程（别把开发进程孤零零留在托盘里） */
 const isDev = Boolean(devServer);
+
+/** 开机自启带 --hidden 时静默起在托盘里，不抢前台窗口 */
+const startHidden = !isDev && process.argv.includes("--hidden");
 
 /** 纸色（app/src/style.css 的 --lg-paper）：窗口刚开出来时那一下的颜色要对 */
 const PAPER = "#fbf6ec";
@@ -107,7 +110,9 @@ function createWindow() {
   });
   win = w;
 
-  w.once("ready-to-show", () => w.show());
+  w.once("ready-to-show", () => {
+    if (!startHidden || !tray) w.show();
+  });
   windowState.track(w);
 
   // 站外链接交给系统浏览器，别在应用窗口里打开
@@ -152,6 +157,12 @@ const reminders = installReminderBridge({
     const w = BrowserWindow.getAllWindows()[0];
     if (w && !w.isDestroyed()) {
       w.webContents.send("life-guide:reminder-due", id);
+    }
+  },
+  onClick: (target) => {
+    const w = BrowserWindow.getAllWindows()[0];
+    if (w && !w.isDestroyed()) {
+      w.webContents.send("life-guide:reminder-click", target);
     }
   },
   isTrusted: (event) => isTrustedSender(event, devServer),
@@ -230,11 +241,62 @@ app.whenReady().then(() => {
         app,
         getWindow: () => win,
         iconPath: trayIcon,
+        onAction: (action) => {
+          const w = BrowserWindow.getAllWindows()[0];
+          if (w && !w.isDestroyed()) {
+            w.webContents.send("life-guide:tray-action", action);
+          }
+        },
       });
     } catch (err) {
       console.error("托盘初始化失败，关窗口会直接退出：", err);
       tray = null;
     }
+  }
+
+  // 开机自启（仅打包后的 Windows / macOS 支持原生 LoginItemSettings）
+  const canAutoStart =
+    app.isPackaged && (process.platform === "win32" || process.platform === "darwin");
+  ipcMain.handle("life-guide:autostart-get", (event) => {
+    if (!isTrustedSender(event, devServer) || !canAutoStart) {
+      return { supported: false, enabled: false };
+    }
+    const s = app.getLoginItemSettings({ args: ["--hidden"] });
+    return { supported: true, enabled: Boolean(s.openAtLogin) };
+  });
+  ipcMain.handle("life-guide:autostart-set", (event, enabled) => {
+    if (!isTrustedSender(event, devServer) || !canAutoStart) {
+      return { supported: false, enabled: false };
+    }
+    const on = Boolean(enabled);
+    app.setLoginItemSettings({
+      openAtLogin: on,
+      openAsHidden: on,
+      args: on ? ["--hidden"] : [],
+    });
+    const s = app.getLoginItemSettings({ args: ["--hidden"] });
+    return { supported: true, enabled: Boolean(s.openAtLogin) };
+  });
+  ipcMain.on("life-guide:tray-summary", (event, summary) => {
+    if (!isTrustedSender(event, devServer)) return;
+    tray?.updateSummary?.(summary);
+  });
+
+  // 全局快捷呼出 / 隐藏窗口：Alt+Shift+L
+  try {
+    globalShortcut.register("Alt+Shift+L", () => {
+      const w = BrowserWindow.getAllWindows()[0];
+      if (!w) return;
+      if (w.isVisible() && w.isFocused() && tray) {
+        w.hide();
+      } else {
+        if (w.isMinimized()) w.restore();
+        w.show();
+        w.focus();
+      }
+    });
+  } catch {
+    // 快捷键被其他程序占用时静默忽略
   }
 
   app.on("activate", () => {
@@ -248,6 +310,7 @@ app.on("window-all-closed", () => {
 });
 
 app.on("will-quit", () => {
+  globalShortcut.unregisterAll();
   reminders.dispose();
   updater.dispose();
   dav.dispose();

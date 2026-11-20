@@ -8,7 +8,7 @@ import { UiIcon } from "./UiIcon.tsx";
  * 排法按「找得到」来：先按快照的四个目录分成四类，再叠搜索；
  * 每篇标出「N 个动作能照着做」—— 这一页不只是读，还要能跳回能做的东西。
  */
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { CardView } from "./Card.tsx";
 import { useConditions } from "./Conditions.tsx";
@@ -70,6 +70,8 @@ export interface ManualProps {
   onNeedManual?: () => void;
   /** 手册没加载出来时重新取一次（不刷新整页） */
   onRetry?: () => void;
+  /** 快捷键（Ctrl+K / `/`）触发时递增，聚焦搜索框 */
+  searchFocusTick?: number;
 }
 
 export function Manual({
@@ -92,9 +94,17 @@ export function Manual({
   onRemoveManyFromRoutine,
   onNeedManual,
   onRetry,
+  searchFocusTick,
 }: ManualProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!searchFocusTick) return;
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  }, [searchFocusTick]);
   // 文章里的动作卡也要用同一套人群标签：否则读者在手册里看到「踮脚」，
   // 加入日常却变成「深蹲」，同一张卡两种动作。
   const cond = useConditions();
@@ -283,9 +293,10 @@ export function Manual({
       <div class="lg-searchwrap">
         <UiIcon name="search" />
         <input
+          ref={searchRef}
           class="lg-search"
           type="search"
-          placeholder="搜标题或正文，也可搜动作名"
+          placeholder="搜标题或正文，也可搜动作名（Ctrl+K）"
           aria-label="搜索手册"
           value={query}
           onFocus={() => onNeedManual?.()}

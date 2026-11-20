@@ -22,6 +22,8 @@ export function normalizeSpecs(list) {
       at: s.at,
       title: String(s.title ?? ""),
       body: String(s.body ?? ""),
+      slot: typeof s.slot === "string" ? s.slot : undefined,
+      cardId: typeof s.cardId === "string" ? s.cardId : undefined,
       after: Array.isArray(s.after)
         ? s.after.filter((x) => Number.isFinite(Date.parse(x)))
         : [],

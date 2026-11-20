@@ -9,11 +9,16 @@
 import { Menu, Tray, nativeImage } from "electron";
 
 /**
- * @param {{app: any, getWindow: () => any, iconPath: string}} deps
+ * @param {{
+ *   app: any,
+ *   getWindow: () => any,
+ *   iconPath: string,
+ *   onAction?: (action: { type: "slot" | "tab" | "sync", value?: string }) => void,
+ * }} deps
  */
-export function setupTray({ app, getWindow, iconPath }) {
+export function setupTray({ app, getWindow, iconPath, onAction }) {
   const tray = new Tray(nativeImage.createFromPath(iconPath));
-  tray.setToolTip("生活指南");
+  let summaryLabel = "生活指南";
 
   const show = () => {
     const win = getWindow();
@@ -23,35 +28,67 @@ export function setupTray({ app, getWindow, iconPath }) {
     win.focus();
   };
 
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "打开生活指南", click: show },
-      { type: "separator" },
-      // 菜单栏撤了之后，这两件事挪到托盘里 —— 否则就真没地方了
-      {
-        label: "重新加载",
-        click: () => {
-          const win = getWindow();
-          if (win && !win.isDestroyed()) win.webContents.reload();
+  const trigger = (action, bringToFront = true) => {
+    if (bringToFront) show();
+    onAction?.(action);
+  };
+
+  const rebuildMenu = () => {
+    tray.setToolTip(`${summaryLabel}（Alt+Shift+L 呼出）`);
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: summaryLabel, enabled: false },
+        { type: "separator" },
+        { label: "打开今天", click: () => trigger({ type: "tab", value: "today" }) },
+        { label: "早晨清单", click: () => trigger({ type: "slot", value: "morning" }) },
+        { label: "日间清单", click: () => trigger({ type: "slot", value: "daytime" }) },
+        { label: "晚间清单", click: () => trigger({ type: "slot", value: "evening" }) },
+        { label: "打开手册", click: () => trigger({ type: "tab", value: "manual" }) },
+        { type: "separator" },
+        { label: "立即同步", click: () => trigger({ type: "sync" }, false) },
+        { type: "separator" },
+        // 菜单栏撤了之后，这两件事挪到托盘里 —— 否则就真没地方了
+        {
+          label: "重新加载",
+          click: () => {
+            const win = getWindow();
+            if (win && !win.isDestroyed()) win.webContents.reload();
+          },
         },
-      },
-      {
-        label: "开发者工具",
-        click: () => {
-          const win = getWindow();
-          if (win && !win.isDestroyed()) win.webContents.toggleDevTools();
+        {
+          label: "开发者工具",
+          click: () => {
+            const win = getWindow();
+            if (win && !win.isDestroyed()) win.webContents.toggleDevTools();
+          },
         },
-      },
-      { type: "separator" },
-      {
-        label: "退出",
-        click: () => {
-          app.isQuitting = true;
-          app.quit();
+        { type: "separator" },
+        {
+          label: "退出",
+          click: () => {
+            app.isQuitting = true;
+            app.quit();
+          },
         },
-      },
-    ]),
-  );
+      ]),
+    );
+  };
+
+  rebuildMenu();
   tray.on("click", show);
-  return tray;
+
+  return {
+    tray,
+    updateSummary(summary) {
+      if (!summary || typeof summary !== "object") return;
+      const remaining = Number(summary.remaining);
+      const slotLabel = typeof summary.slotLabel === "string" ? summary.slotLabel : "今天";
+      summaryLabel = Number.isFinite(remaining)
+        ? remaining > 0
+          ? `生活指南 · ${slotLabel}剩 ${remaining} 件`
+          : `生活指南 · ${slotLabel}已全部完成`
+        : "生活指南";
+      rebuildMenu();
+    },
+  };
 }

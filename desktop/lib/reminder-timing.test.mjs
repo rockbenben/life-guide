@@ -70,3 +70,14 @@ test("已经到点的排程不用再等", () => {
   assert.equal(delayUntil("2026-10-21T08:00:00Z", now), 0);
   assert.equal(delayUntil("不是日期", now), 0);
 });
+
+test("排程保留 slot 与 cardId 供点击通知直达", () => {
+  const specs = normalizeSpecs([
+    { id: "morning", at: "2026-10-22T07:00:00Z", title: "早", body: "做", slot: "morning" },
+    { id: "card:c1", at: "2026-10-22T08:00:00Z", title: "卡", body: "做", cardId: "c1" },
+  ]);
+  assert.equal(specs[0].slot, "morning");
+  assert.equal(specs[0].cardId, undefined);
+  assert.equal(specs[1].cardId, "c1");
+  assert.equal(specs[1].slot, undefined);
+});

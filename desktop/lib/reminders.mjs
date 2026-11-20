@@ -20,21 +20,22 @@ import { advance, delayUntil, nextSpec, normalizeSpecs } from "./reminder-timing
  * 装上提醒这条链。
  *
  * @param {(id: string) => void} onDue 到点了：主进程问渲染层要下一次
+ * @param {(target: { id?: string, slot?: string, cardId?: string }) => void} [onClick] 点击通知：带渲染层直达目标时段或卡片
  * @param {(event: object) => boolean} isTrusted IPC 是不是来自我们自己的页面
  * @returns {{ dispose: () => void }}
  */
-export function installReminderBridge({ onDue, isTrusted = () => false }) {
+export function installReminderBridge({ onDue, onClick, isTrusted = () => false }) {
   /** 待响的提醒（渲染层算好的时刻） */
   let specs = [];
   let timer = null;
   /** 活着的通知对象：被 GC 掉的话点击事件就不触发了（Electron 的老坑） */
   const shown = new Set();
 
-  function showNotification(title, body) {
+  function showNotification(title, body, target) {
     if (!Notification.isSupported()) return;
     const n = new Notification({ title, body });
     shown.add(n);
-    // 点通知就把窗口叫到前面
+    // 点通知就把窗口叫到前面，并带到对应时段或卡片
     n.on("click", () => {
       const win = BrowserWindow.getAllWindows()[0];
       if (win) {
@@ -42,6 +43,7 @@ export function installReminderBridge({ onDue, isTrusted = () => false }) {
         win.show();
         win.focus();
       }
+      if (target) onClick?.(target);
     });
     n.on("close", () => shown.delete(n));
     n.show();
@@ -77,7 +79,11 @@ export function installReminderBridge({ onDue, isTrusted = () => false }) {
     }
     arm();
     for (const spec of due) {
-      showNotification(spec.title, spec.body);
+      showNotification(spec.title, spec.body, {
+        id: spec.id,
+        slot: spec.slot,
+        cardId: spec.cardId,
+      });
       onDue(spec.id);
     }
   }

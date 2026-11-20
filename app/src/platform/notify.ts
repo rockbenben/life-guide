@@ -32,12 +32,20 @@ export interface NotifyStatus {
   note: string;
 }
 
+export interface ReminderClickTarget {
+  id?: string;
+  slot?: string;
+  cardId?: string;
+}
+
 /** 交给主进程的一条（主进程只需要这些字段）。 */
 interface DesktopSpec {
   id: string;
   at: string;
   title: string;
   body: string;
+  slot?: string;
+  cardId?: string;
   /** 再往后几次：渲染层不在时，主进程靠它自己续着响 */
   after: string[];
 }
@@ -50,6 +58,8 @@ interface DesktopBridge {
   reminderSupport?: () => boolean;
   /** 提醒到点了：主进程问渲染层要下一次 */
   onReminderDue?: (cb: (id: string) => void) => void;
+  /** 点了提醒通知：直达对应时段或卡片 */
+  onReminderClick?: (cb: (target: ReminderClickTarget) => void) => () => void;
 }
 
 function desktopBridge(): DesktopBridge | undefined {
@@ -73,7 +83,12 @@ interface CapacitorPlugins {
     schedule(opts: {
       notifications: {
         id: number;
-        extra?: { lifeGuideReminder: string };
+        extra?: {
+          lifeGuideReminder: string;
+          reminderId?: string;
+          slot?: string;
+          cardId?: string;
+        };
         title: string;
         body: string;
         schedule: {
@@ -94,6 +109,14 @@ interface CapacitorPlugins {
     cancel(opts: { notifications: { id: number }[] }): Promise<void>;
     getPending(): Promise<NativeNotificationList>;
     getAll?(options: { state: "SCHEDULED" }): Promise<NativeNotificationList>;
+    addListener?(
+      eventName: "localNotificationActionPerformed",
+      listenerFunc: (action: {
+        notification?: {
+          extra?: { reminderId?: string; slot?: string; cardId?: string };
+        };
+      }) => void,
+    ): Promise<{ remove: () => Promise<void> }>;
   };
 }
 
@@ -227,6 +250,8 @@ export async function schedule(
         at: s.at,
         title: s.title,
         body: s.body,
+        slot: s.rule.slot,
+        cardId: s.rule.cardId ?? undefined,
         after: s.after,
       })),
     );
@@ -315,7 +340,17 @@ async function replaceNativeReminders(
         return [];
       }
       while (used.has(nextId)) nextId++;
-      return [{ ...n, id: nextId++, extra: { lifeGuideReminder: key }, isExactNotification: exact }];
+      return [{
+        ...n,
+        id: nextId++,
+        extra: {
+          lifeGuideReminder: key,
+          reminderId: spec.id,
+          ...(spec.rule.slot ? { slot: spec.rule.slot } : {}),
+          ...(spec.rule.cardId ? { cardId: spec.rule.cardId } : {}),
+        },
+        isExactNotification: exact,
+      }];
     }));
 
     if (additions.length) {
@@ -345,6 +380,46 @@ async function replaceNativeReminders(
  */
 export function onReminderDue(cb: (id: string) => void): void {
   desktopBridge()?.onReminderDue?.(cb);
+}
+
+/**
+ * 监听点击提醒通知（桌面端 + 手机端）。
+ * 点整段提醒可切到对应时段，点单卡提醒可直达并展开那张卡。
+ */
+export function onReminderClick(cb: (target: ReminderClickTarget) => void): () => void {
+  const cleanups: (() => void)[] = [];
+  const offDesktop = desktopBridge()?.onReminderClick?.(cb);
+  if (offDesktop) cleanups.push(offDesktop);
+
+  if (isNative()) {
+    const plugin = localPlugin();
+    if (plugin?.addListener) {
+      let disposed = false;
+      let removeFn: (() => Promise<void>) | null = null;
+      void plugin
+        .addListener("localNotificationActionPerformed", (action) => {
+          const extra = action?.notification?.extra;
+          if (!extra) return;
+          cb({
+            id: extra.reminderId,
+            slot: extra.slot,
+            cardId: extra.cardId,
+          });
+        })
+        .then((handle) => {
+          if (disposed) void handle.remove();
+          else removeFn = handle.remove;
+        })
+        .catch(() => {});
+      cleanups.push(() => {
+        disposed = true;
+        if (removeFn) void removeFn();
+      });
+    }
+  }
+  return () => {
+    for (const fn of cleanups) fn();
+  };
 }
 
 // ---------------------------------------------------------------- 浏览器

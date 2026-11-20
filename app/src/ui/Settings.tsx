@@ -54,6 +54,10 @@ import {
   onUpdateChanged,
   updateStatus,
 } from "../platform/update.ts";
+import { decodeSyncShare, encodeSyncShare } from "../domain/sync-share.ts";
+import { getAutoStart, isDesktopApp, setAutoStart } from "../platform/desktop.ts";
+import { checkLatestRelease, type ReleaseCheckResult } from "../platform/mobile.ts";
+import appPkg from "../../package.json" with { type: "json" };
 
 /** 屏幕上的每一句话都得有个期限 —— 与 Today 页那条提示同一个时限。 */
 const NOTICE_MS = 6000;
@@ -117,6 +121,7 @@ export function Settings({
   scheduleFailed,
   refreshKey = 0,
   onDataImported,
+  onSyncConfigChanged,
   skipped,
   routine,
 }: {
@@ -132,6 +137,8 @@ export function Settings({
   refreshKey?: number;
   /** 导入成功：告诉 App 重新读清单与条件（不然界面还摆着导入前的旧值） */
   onDataImported?: () => Promise<void>;
+  /** 同步配置变化：刷新顶栏同步按钮的可见状态 */
+  onSyncConfigChanged?: () => void;
   /** 今天不做的卡：导出日历时给当天那次加 EXDATE */
   skipped?: Record<string, string>;
   /** 日常清单：某一段全跳过时，整段日历事件也排除当天 */
@@ -154,6 +161,15 @@ export function Settings({
   /** 同步的结果（留在这一节里，别一闪而过） */
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [syncLast, setSyncLast] = useState<number | null>(null);
+  const [shareText, setShareText] = useState("");
+  const [exportedShare, setExportedShare] = useState("");
+  const desktop = isDesktopApp();
+  const [autoStart, setAutoStartState] = useState<{ supported: boolean; enabled: boolean }>({
+    supported: false,
+    enabled: false,
+  });
+  const [releaseChecking, setReleaseChecking] = useState(false);
+  const [releaseInfo, setReleaseInfo] = useState<ReleaseCheckResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [installed, setInstalled] = useState(false);
   const [notify, setNotify] = useState<NotifyStatus | null>(null);
@@ -191,6 +207,9 @@ export function Settings({
       setSyncPreferences(await readSyncPreferences());
       setSyncLast(await lastSyncAt());
     })();
+    if (desktop) {
+      void getAutoStart().then(setAutoStartState);
+    }
     setInstalled(
       window.matchMedia("(display-mode: standalone)").matches ||
         (window.navigator as { standalone?: boolean }).standalone === true,
@@ -271,7 +290,9 @@ export function Settings({
   }
 
   function persistConfig() {
-    if (syncPreferences) void saveSyncPreferences(syncPreferences);
+    if (syncPreferences) {
+      void saveSyncPreferences(syncPreferences).then(() => onSyncConfigChanged?.());
+    }
   }
 
   /**
@@ -282,6 +303,7 @@ export function Settings({
    */
   async function runSync(preferences: SyncPreferences) {
     await saveSyncPreferences(preferences);
+    onSyncConfigChanged?.();
     const conf = activeSyncConfig(preferences);
     const problem = syncConfigProblem(conf);
     if (problem) {
@@ -666,6 +688,7 @@ export function Settings({
                 await runSync(next);
               } else {
                 await saveSyncPreferences(next);
+                onSyncConfigChanged?.();
               }
             }}
           />
@@ -834,7 +857,40 @@ export function Settings({
               >
                 {syncBusy ? "同步中…" : "立即同步"}
               </button>
+              <button
+                type="button"
+                class="lg-btn lg-btn-ghost"
+                onClick={async () => {
+                  const problem = syncConfigProblem(activeSyncConfig(syncPreferences));
+                  if (problem) {
+                    showNotice(`先填完整再复制：${problem}`, "error");
+                    return;
+                  }
+                  const code = encodeSyncShare(syncPreferences);
+                  try {
+                    await navigator.clipboard.writeText(code);
+                    setExportedShare("");
+                    showNotice("配置串已复制 —— 粘贴到另一台设备即可导入，用完请清除剪贴板。");
+                  } catch {
+                    setExportedShare(code);
+                    showNotice("已生成配置串，请手动复制。");
+                  }
+                }}
+              >
+                复制配置串给另一台设备
+              </button>
             </div>
+            {exportedShare ? (
+              <div class="lg-sync-share">
+                <textarea
+                  readOnly
+                  rows={2}
+                  value={exportedShare}
+                  aria-label="同步配置串"
+                  onFocus={(e) => (e.target as HTMLTextAreaElement).select()}
+                />
+              </div>
+            ) : null}
             {syncMsg ? <p class="lg-pool">{syncMsg}</p> : null}
             <p class="lg-pool">
               {syncLast
@@ -843,7 +899,79 @@ export function Settings({
             </p>
           </>
         ) : null}
+
+        {syncPreferences ? (
+          <details class="lg-disclose lg-sync-import">
+            <summary>从另一台设备粘贴配置串（免手填）</summary>
+            <p>
+              在已配好的设备上点「复制配置串给另一台设备」，粘到这里就能一次填入地址、凭据与口令并立即同步。
+            </p>
+            <div class="lg-sync-share">
+              <textarea
+                rows={2}
+                placeholder="粘贴 lg-sync:v1:… 配置串"
+                aria-label="粘贴同步配置串"
+                value={shareText}
+                onInput={(e) => setShareText((e.target as HTMLTextAreaElement).value)}
+              />
+              <div class="lg-btn-row">
+                <button
+                  type="button"
+                  class="lg-btn lg-btn-ghost"
+                  disabled={syncBusy || !shareText.trim()}
+                  onClick={async () => {
+                    try {
+                      const next = decodeSyncShare(shareText, syncPreferences);
+                      setSyncPreferences(next);
+                      setShareText("");
+                      showNotice("配置已导入，正在同步…");
+                      await runSync(next);
+                    } catch (err) {
+                      showNotice(
+                        err instanceof Error ? err.message : "配置串无效。",
+                        "error",
+                      );
+                    }
+                  }}
+                >
+                  导入并立即同步
+                </button>
+              </div>
+            </div>
+          </details>
+        ) : null}
       </section>
+
+      {desktop ? (
+        <section class="lg-set">
+          <h2>桌面端</h2>
+          <p>
+            点窗口右上角关闭只是收进托盘，提醒照样会响；按 <kbd>Alt+Shift+L</kbd> 可随时呼出或隐藏窗口，
+            应用内按 <kbd>Ctrl+K</kbd>（或 <kbd>/</kbd>）直达手册搜索。
+          </p>
+          {autoStart.supported ? (
+            <label class="lg-remcheck">
+              <input
+                type="checkbox"
+                checked={autoStart.enabled}
+                onChange={async (e) => {
+                  const want = (e.target as HTMLInputElement).checked;
+                  const res = await setAutoStart(want);
+                  setAutoStartState(res);
+                  showNotice(
+                    res.enabled
+                      ? "已开启开机自启（开机后静默缩在托盘，不弹窗打扰）。"
+                      : "已关闭开机自启。",
+                  );
+                }}
+              />
+              <span>开机自动启动（静默缩到托盘，保活提醒）</span>
+            </label>
+          ) : (
+            <p class="lg-pool">当前运行形态不支持系统开机自启设置（正式安装版支持）。</p>
+          )}
+        </section>
+      ) : null}
 
       {!installed ? (
         <section class="lg-set">
@@ -897,7 +1025,37 @@ export function Settings({
           生活指南：把《生活手册》变成能照着做的卡片。
           卡片上的每一步、每条禁忌都是原文的话，数字对过原文；换算是推算，屏上会标出来。
         </p>
-        <p>换设备时用「导出数据 / 导入数据」搬家。</p>
+        <p>换设备时用「导出数据 / 导入数据」搬家，或开启上方的多设备同步。</p>
+        {!updaterOn ? (
+          <div style="margin:10px 0">
+            <div class="lg-btn-row">
+              <button
+                type="button"
+                class="lg-btn lg-btn-ghost"
+                disabled={releaseChecking}
+                onClick={async () => {
+                  setReleaseChecking(true);
+                  const res = await checkLatestRelease(appPkg.version);
+                  setReleaseInfo(res);
+                  setReleaseChecking(false);
+                }}
+              >
+                {releaseChecking ? "检查中…" : `检查新版本（当前 v${appPkg.version}）`}
+              </button>
+              {releaseInfo && !releaseInfo.upToDate && (releaseInfo.apkUrl || releaseInfo.releaseUrl) ? (
+                <a
+                  class="lg-btn"
+                  href={releaseInfo.apkUrl || releaseInfo.releaseUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {releaseInfo.apkUrl ? "下载新版 APK" : "前往下载"}
+                </a>
+              ) : null}
+            </div>
+            {releaseInfo ? <p class="lg-pool">{releaseInfo.message}</p> : null}
+          </div>
+        ) : null}
         {/*
           源码入口。target=_blank：浏览器开新标签、桌面端被 setWindowOpenHandler
           交给系统浏览器（手机端与手册页的外链同一条路）。
