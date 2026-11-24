@@ -295,9 +295,9 @@ content/
 
 ### 4.5 发版 → tag 是唯一版本源；Windows 桌面端能自己更新
 
-推送 vX.Y.Z 后，validate 核对版本、内容、类型、lint、测试和版本库里的发布说明。prepare 创建公开 Release，构建 job 按 release ID 直接上传桌面三平台与 Android 的产物；全部产物和更新清单核验通过后附 SHA256SUMS 并设置 latest，随后验证下载。
+推送 vX.Y.Z 后，validate 核对版本、内容、类型、lint、测试和版本库里的发布说明。prepare 创建发布草稿，构建 job 按 release ID 上传桌面三平台与 Android 产物。全部产物和更新清单通过校验并附上 SHA256SUMS 后公开，只有更高稳定版提升 Latest。
 
-发布说明来自 `docs/发布说明/<tag>.md`，附加 `scripts/release-notices.mjs` 的固定告知。保留缺失或模板说明的检查和默认分支回退读取。`scripts/release-draft.mjs` 的历史文件名用于兼容调用，当前创建 `draft:false` 的公开 Release；构建 job 通过 `RELEASE_ID` 重试上传，prepare 拒绝覆盖已公开版本的正文。
+发布说明来自 `docs/发布说明/<tag>.md`，附加 `scripts/release-notices.mjs` 的固定告知。保留缺失或模板说明的检查和默认分支回退读取。`scripts/release-draft.mjs` 创建或复用草稿，构建 job 通过 `RELEASE_ID` 重试上传。公开版本的更正另发新 tag。
 
 本仓曾遇到 Actions artifact 配额阻断，继续直接上传 Release 资产。上传期间用户可以看到该版本，latest 保持上一完整版本；全部目标齐全后再切换。校验器使用资产 API 的服务端摘要与下载的更新清单检查平台覆盖，真实用户下载后的摘要与更新验签仍需验收。修改仅在本地验证，推送 tag 和公开实际版本按用户授权执行。
 
@@ -1610,8 +1610,8 @@ npm run typecheck                                             # tsc --noEmit
 npm run lint                                                   # markdownlint
 npm run lint:workflows                                         # 工作流文件：YAML 解析 + shell 语法 + 两条 GitHub 特有的坑
 node scripts/check-desktop-metadata.mjs                       # 桌面端打包元数据（homepage / 作者邮箱 / NSIS 英文界面 / asar 与 fuses）
-node scripts/release-assets.mjs                               # 校验公开 Release 的资产并生成 SHA256SUMS（流水线里跑）
-node scripts/release-draft.mjs <目录>                          # 创建公开 Release 并按 release id 上传产物（历史文件名）
+node scripts/release-assets.mjs                               # 校验草稿的资产并生成 SHA256SUMS（流水线里跑）
+node scripts/release-draft.mjs <目录>                          # 创建草稿并按 release ID 上传产物
 ```
 
 **带 `--flag` 的命令在 PowerShell 下要小心**（2026-10-30 实测）：PowerShell 优先解析
@@ -1805,7 +1805,7 @@ npm test                      # 全部单元测试
 **怎么发版**（桌面端安装包 + Android APK，tag 驱动，流水线自动跑）：
 
 ```bash
-node scripts/set-version.mjs 0.4.0     # 版本一次改到位（含 Android versionCode）+ 放一份发布说明模板
+node scripts/set-version.mjs 0.4.0     # 可选，生成发布说明模板并同步本地版本
 # 写 docs/发布说明/v0.4.0.md：这一版改了什么（模板里那行 <!-- 待写 --> 删掉）
 git commit -am "chore(release): 0.4.0" && git push origin main
 git tag v0.4.0 && git push origin v0.4.0   # 这一推才触发流水线

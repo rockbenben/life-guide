@@ -1,30 +1,21 @@
-# 发版：tag 是唯一版本源。
-#
-# 产物直接上传到公开 Release，不走 Actions artifact 中转（artifact 存储是账户级
-# 配额，release 资产不占）。prepare 先创建公开 Release（make_latest=false），
-# 各平台构建 job 按 release id 上传；全部资产与四份 updater feed 校验通过后，
-# publish 才补 SHA256SUMS、做 attestation，最后由独立队列切换 latest。上传期间用户可见该版本，
-# latest 仍停在上一完整版本。
+# Upload directly to one draft to avoid Actions artifact storage. Validate the
+# desktop feeds and signed Android package before publishing the draft.
 name: release
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      tag:
-        description: '要发的 tag（如 v0.1.1）'
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ github.ref_name }}
   NODE: '26'
 
 jobs:
@@ -32,30 +23,46 @@ jobs:
     name: 校验版本并跑测试
     runs-on: ubuntu-latest
     outputs:
+      commit: ${{ steps.version.outputs.commit }}
       version: ${{ steps.version.outputs.version }}
     steps:
+      - name: Require the release tag ref
+        if: github.ref_type != 'tag'
+        shell: bash
+        run: echo '::error::Dispatch this workflow on the target tag ref' && exit 1
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
+          ref: ${{ github.sha }}
           fetch-depth: 0
-
-      - id: version
-        name: tag 与各 package.json 的版本要对得上
-        shell: bash
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG 不是 vX.Y.Z"; exit 1; }
-          v="${TAG#v}"
-          for f in package.json app/package.json content/package.json desktop/package.json mobile/package.json; do
-            pkg=$(node -p "require('./$f').version")
-            [ "$pkg" = "$v" ] || { echo "::error::$f 是 $pkg，与 tag $v 对不上"; exit 1; }
-          done
-          echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE }}
           cache: npm
+      - id: version
+        run: node .github/scripts/release-version.mjs resolve electron
+      - name: Check the remote tag and published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ steps.version.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
+      - name: Apply the release version
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply electron app content desktop mobile
       - run: npm ci
+      - name: Verify installed Electron release majors
+        shell: bash
+        run: |
+          node <<'NODE'
+          const targets = require('./.github/desktop-version-targets.json').npm;
+          for (const name of ['electron', 'electron-builder', 'electron-updater']) {
+            const version = require(name + '/package.json').version;
+            if (!/^\d+\.\d+\.\d+$/.test(version) || Number(version.split('.')[0]) !== targets[name]) {
+              throw new Error(name + ': expected stable ' + targets[name] + '.x, installed ' + version);
+            }
+          }
+          NODE
       - run: node scripts/check-desktop-metadata.mjs
       # Electron ≥ 42 不再靠 postinstall 下载二进制了，得显式装
       - run: node node_modules/electron/install.js
@@ -78,9 +85,8 @@ jobs:
         shell: bash
         run: node scripts/release-notes.mjs --check
 
-  # 先创建公开 Release，后续构建通过同一个 release id 上传产物。
   prepare:
-    name: 创建公开 Release
+    name: 创建发布草稿
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -90,8 +96,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
-      - name: 创建公开 Release（正文来自版本库）
+          ref: '${{ needs.validate.outputs.commit }}'
+      - name: Check the remote tag and published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
+      - name: 创建发布草稿（正文来自版本库）
         id: release
         shell: bash
         run: |
@@ -112,12 +123,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
+          ref: '${{ needs.validate.outputs.commit }}'
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE }}
           cache: npm
+      - name: Apply the release version
+        env:
+          APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply electron app content desktop mobile
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: npm run app:build
@@ -149,12 +164,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
+          ref: '${{ needs.validate.outputs.commit }}'
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE }}
           cache: npm
+      - name: Apply the release version
+        env:
+          APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply electron app content desktop mobile
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: npm run app:build
@@ -188,12 +207,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
+          ref: '${{ needs.validate.outputs.commit }}'
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE }}
           cache: npm
+      - name: Apply the release version
+        env:
+          APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply electron app content desktop mobile
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: npm run app:build
@@ -238,7 +261,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
+          ref: '${{ needs.validate.outputs.commit }}'
           fetch-depth: 0
       - name: 准备固定的 Android 发布签名
         shell: bash
@@ -257,6 +280,10 @@ jobs:
         with:
           node-version: ${{ env.NODE }}
           cache: npm
+      - name: Apply the release version
+        env:
+          APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply electron app content desktop mobile
       - run: npm ci
       - run: npm run app:build
       - run: npm run sync --workspace @life-guide/mobile
@@ -302,8 +329,7 @@ jobs:
     name: 发布
     needs: [validate, prepare, build-desktop-win, build-desktop-mac, build-desktop-linux, build-android]
     runs-on: ubuntu-latest
-    # Release 已公开，构建期间各平台逐步补齐。全部资产和清单验证后上传
-    # SHA256SUMS 作为完成标记，再由 promote-latest 处理 latest。
+    # 校验草稿的完整资产，再上传 SHA256SUMS 和产物来源证明。
     permissions:
       contents: write
       id-token: write
@@ -315,11 +341,17 @@ jobs:
       VERSION: ${{ needs.validate.outputs.version }}
       RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
     steps:
-      # 历史脚本名 release-draft.mjs 保留；当前实现直接公开并上传。
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
+          ref: '${{ needs.validate.outputs.commit }}'
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
 
+      - name: Check the remote tag and published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
       - name: 校验资产并生成校验和
         # 四条更新清单的版本与指向、15 个产物在不在、清单指的是不是对的载体，
         # 全在这里查；SHA256SUMS 用 GitHub 资产 API 给的 sha256 拼（服务端算的）。
@@ -351,15 +383,16 @@ jobs:
           subject-checksums: checksums/SHA256SUMS
 
   promote-latest:
-    name: 切换 latest
+    name: 公开已校验的草稿
     needs: [validate, prepare, publish]
     runs-on: ubuntu-latest
     concurrency:
-      group: release-latest
+      group: desktop-release-publication
       queue: max
     permissions:
       contents: write
     env:
+      SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       VERSION: ${{ needs.validate.outputs.version }}
@@ -367,27 +400,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '${{ env.TAG }}'
+          ref: '${{ needs.validate.outputs.commit }}'
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE }}
-      - name: 核对版本并切换 latest
-        id: latest
-        run: node scripts/release-latest.mjs
-
+      - name: Publish the verified draft
+        run: node .github/scripts/release-state.mjs publish
       - name: 发布后核验（像用户那样去取）
-        if: steps.latest.outputs.selected == 'true'
         shell: bash
         run: |
           # API 是准的；下载重定向会慢几分钟
-          [ "$(gh api "repos/$REPO/releases/latest" --jq .tag_name)" = "$TAG" ] \
-            || { echo "::error::releases/latest 不是 $TAG"; exit 1; }
           private=$(gh api "repos/$REPO" --jq .private)
           for m in latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do
             if [ "$private" = "true" ]; then
               # 私有仓库：releases/latest/download 那个链接匿名取不到
               # （它认的是浏览器会话，不是 API 令牌）→ 走 API 取附件。
-              aid=$(gh api "repos/$REPO/releases/latest" --jq ".assets[] | select(.name==\"$m\") | .id")
+              aid=$(gh api "repos/$REPO/releases/$RELEASE_ID" --jq ".assets[] | select(.name==\"$m\") | .id")
               [ -n "$aid" ] || { echo "::error::release 上没有 $m"; exit 1; }
               gh api "repos/$REPO/releases/assets/$aid" -H "Accept: application/octet-stream" \
                 | grep -q "^version: $VERSION$" \
@@ -395,7 +423,7 @@ jobs:
             else
               ok=
               for _ in $(seq 1 10); do
-                curl -fsSL "https://github.com/$REPO/releases/latest/download/$m" | grep -q "^version: $VERSION$" && { ok=1; break; }
+                curl -fsSL "https://github.com/$REPO/releases/download/$TAG/$m" | grep -q "^version: $VERSION$" && { ok=1; break; }
                 sleep 60
               done
               [ -n "$ok" ] || { echo "::error::公开的 $m 十分钟后还是旧的"; exit 1; }

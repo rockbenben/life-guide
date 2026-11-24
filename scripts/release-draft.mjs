@@ -1,5 +1,5 @@
 /**
- * Create a public release and upload assets without Actions artifact staging.
+ * Create a draft release and upload assets without Actions artifact staging.
  * The historical filename is retained for workflow/script compatibility.
  * Prepare owns the body. Build jobs use RELEASE_ID and preserve it on retries.
  * The release becomes latest after all platform checks succeed.
@@ -28,16 +28,19 @@ let release;
 if (releaseId) {
   release = await api(`/releases/${releaseId}`);
 } else {
-  const releases = await api("/releases?per_page=100");
-  release = releases.find(item => item.tag_name === tag);
+  for (let page = 1; ; page++) {
+    const releases = await api(`/releases?per_page=100&page=${page}`);
+    release = releases.find(item => item.tag_name === tag);
+    if (release || releases.length < 100) break;
+  }
   if (release && !release.draft) throw new Error(`${tag} 已经发布；请为新发布使用新版本`);
-  const body = {tag_name: tag, name: `生活指南 ${tag}`, body: releaseBodyFor(tag), draft: false, make_latest: "false"};
+  const body = {tag_name: tag, name: `生活指南 ${tag}`, body: releaseBodyFor(tag), draft: true};
   release = release
     ? await api(`/releases/${release.id}`, {method: "PATCH", body: JSON.stringify(body)})
     : await api("/releases", {method: "POST", body: JSON.stringify(body)});
 }
-if (!release?.id || release.tag_name !== tag || release.draft) {
-  throw new Error("上传目标必须是当前 tag 的公开 Release");
+if (!release?.id || release.tag_name !== tag || !release.draft) {
+  throw new Error("上传目标必须是当前 tag 的发布草稿");
 }
 if (!fs.existsSync(directory)) throw new Error(`找不到目录 ${directory}`);
 for (const name of fs.readdirSync(directory).sort()) {
@@ -53,4 +56,4 @@ for (const name of fs.readdirSync(directory).sort()) {
   console.log(`Uploaded ${name}`);
 }
 if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `release_id=${release.id}\n`);
-console.log(`Public release ${tag}, id ${release.id}`);
+console.log(`Draft release ${tag}, id ${release.id}`);
