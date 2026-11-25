@@ -83,6 +83,7 @@ cards:
 
   - id: cold-infused-flavor-oil
     status: reviewed
+    recipe: true
     name: "油里冷浸 3 天做调味油"
     source:
       anchor: 用油冷浸 3 天：代替酱油做出香味油
@@ -113,8 +114,8 @@ cards:
         quote: 建议用气味小的色拉油或米油，免得和原本想萃取的香气打架。
     review:
       by: AI（作者授权代签）
-      date: 2026-10-28
-      hash: 0d79990fda613719
+      date: 2026-11-25
+      hash: 51f323f1c20d5cf8
 
   - id: oil-cooking-and-omega-3-effects
     status: reviewed

@@ -74,6 +74,7 @@ cards:
 
   - id: mackerel-clear-soup
     status: reviewed
+    recipe: true
     source:
       anchor: '六道用罐头做的快手食谱'
     slot: anytime
@@ -97,12 +98,13 @@ cards:
         quote: '器具里先把汤加热，趁热加入罐头汁，加入酱油拌匀，撒上药味即可。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 8546cf1a2adf04e5
+      date: 2026-11-25
+      hash: 18a9b4272700f390
     name: 用鲭鱼罐头做清汤
 
   - id: mackerel-cabbage-rolls
     status: reviewed
+    recipe: true
     source:
       anchor: '六道用罐头做的快手食谱'
     slot: anytime
@@ -145,12 +147,13 @@ cards:
           quote: 小锅放入包好的卷心菜，加入水、罐头汁、薄口酱油和胡椒粉，盖盖煮 10 分钟。
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 6ec3f7508653a761
+      date: 2026-11-25
+      hash: b7090773b31bf9e2
     name: 做鲭鱼罐头卷
 
   - id: mackerel-tebo-nabe
     status: reviewed
+    recipe: true
     source:
       anchor: '六道用罐头做的快手食谱'
     slot: anytime
@@ -193,12 +196,13 @@ cards:
           quote: 煎锅里放入除韭菜和芝麻油以外的全部材料，中火煮约 7 分钟；加入韭菜再加热 1 分钟，关火后加芝麻油。
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 539d2f0867eb2442
+      date: 2026-11-25
+      hash: 0997e901fec98932
     name: 做鲭鱼罐头涮锅
 
   - id: fruit-syrup-yogurt
     status: reviewed
+    recipe: true
     source:
       anchor: '另一面：水果罐头与旧罐头'
     slot: anytime
@@ -239,6 +243,6 @@ cards:
         quote: '横线越靠左（''extaヘビー''）越甜，超浓糖浆最甜这件事很多人会搞反。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: ef0a8b6fccaa3c07
+      date: 2026-11-25
+      hash: 44923afec3880347
     name: 水果罐头糖浆拌酸奶

@@ -76,9 +76,9 @@ export function checkDefaultRoutine(contentDir: string, all: ArticleCards[]): Fi
     return out;
   }
 
-  const byId = new Map<string, { card: ArticleCards["cards"][number]; article: string }>();
+  const byId = new Map<string, { card: ArticleCards["cards"][number]; article: ArticleCards }>();
   for (const a of all) {
-    for (const c of a.cards) byId.set(c.id, { card: c, article: a.article });
+    for (const c of a.cards) byId.set(c.id, { card: c, article: a });
   }
 
   const seen = new Set<string>();
@@ -111,7 +111,16 @@ export function checkDefaultRoutine(contentDir: string, all: ArticleCards[]): Fi
         level: "error",
         file,
         cardId: entry.id,
-        message: `默认清单里的卡还没签字（${hit.article}）—— 草稿卡不进 App，首启会少这一张`,
+        message: `默认清单里的卡还没签字（${hit.article.article}）—— 草稿卡不进 App，首启会少这一张`,
+      });
+    }
+    if (hit.card.recipe || hit.article.kind === "condition") {
+      out.push({
+        rule: "R15",
+        level: "error",
+        file,
+        cardId: entry.id,
+        message: "烹饪参考和疾病知识不能加入默认清单",
       });
     }
   }

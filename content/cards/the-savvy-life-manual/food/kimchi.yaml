@@ -79,6 +79,7 @@ cards:
     name: 看容器预判泡菜酸度
   - id: kimchi-simple-paste
     status: reviewed
+    recipe: true
     name: "简易泡菜腌料"
     source:
       anchor: '简易泡菜腌料（300ml 保存瓶份）'
@@ -127,7 +128,7 @@ cards:
         quote: '一味辣椒 1 小勺'
     steps:
       - id: measure-ingredients
-        text: '番茄膏 4 大勺甘酒 6 大勺辣椒酱 4 大勺弱醋 2 小勺酱油 2 小勺蒜（磨泥）1 小勺细香菜（切碎）约 10g鲣鱼末（磨成粉）约 4g一味辣椒 1 小勺'
+        text: '番茄膏 4 大勺、甘酒 6 大勺、辣椒酱 4 大勺弱、醋 2 小勺、酱油 2 小勺、蒜（磨泥）1 小勺、细香菜（切碎）约 10g、鲣鱼末（磨成粉）约 4g、一味辣椒 1 小勺。'
         quote:
           - '番茄膏 4 大勺'
           - '甘酒 6 大勺'
@@ -147,10 +148,11 @@ cards:
         quote: '冷藏保存约 1 周。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-28
-      hash: 54c271ad9ad42eb2
+      date: 2026-11-25
+      hash: e08eeec90f218721
   - id: kimchi-vegetable-marinade
     status: reviewed
+    recipe: true
     source:
       anchor: '用它做任何菜'
     slot: anytime
@@ -168,11 +170,12 @@ cards:
         quote: '不只是拌着吃，腌上几天也很好吃（红薯、莲藕这类水分少的蔬菜尤其适合）。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 77e7e42e99bec154
+      date: 2026-11-25
+      hash: 4590de12e20aabba
     name: 给蔬菜淋腌料
   - id: kimchi-microwave-soup
     status: reviewed
+    recipe: true
     source:
       anchor: '用它做任何菜'
     slot: anytime
@@ -224,11 +227,12 @@ cards:
           quote: 轻轻盖上保鲜膜，600W 微波 3 分钟。
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: a21ad091a7d79fa0
+      date: 2026-11-25
+      hash: 06ce5df80ebbf075
     name: 做微波泡菜汤
   - id: kimchi-tuna-rice-bowl
     status: reviewed
+    recipe: true
     source:
       anchor: '用它做任何菜'
     slot: anytime
@@ -267,6 +271,6 @@ cards:
         quote: '盛出，撒上紫苏和白芝麻。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 7f3d4a4bf06111ad
+      date: 2026-11-25
+      hash: dd1ae364c0272185
     name: 做金枪鱼泡菜盖饭

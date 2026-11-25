@@ -98,6 +98,7 @@ export interface Card {
   name?: string;
   review?: { by: string; date: string; hash: string } | null;
   slot?: CardSlot;
+  recipe?: true;
   images?: string[];
   /** 构建产物里带上的文章信息；App 靠 articleKind 区分疾病卡 */
   articlePath?: string;
@@ -141,6 +142,10 @@ export interface Card {
   notices?: { level: "seek-care" | "with-doctor" | "info"; text: string; quote?: string | string[] }[];
   variants?: { busy?: Variant; travel?: Variant; sick?: Variant };
   segments?: Segment[];
+}
+
+export function canJoinRoutine(card: Pick<Card, "recipe" | "articleKind">): boolean {
+  return !card.recipe && card.articleKind !== "condition";
 }
 
 export interface ResolvedStep extends Step {

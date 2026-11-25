@@ -7,6 +7,7 @@ ignore:
 cards:
   - id: egg-cornstarch-heat-basics
     status: reviewed
+    recipe: true
     name: "蛋液里加玉米淀粉"
     source:
       anchor: '鸡蛋：玉子烧又小又硬？3 个蛋 + 玉米淀粉 2 小勺'
@@ -44,11 +45,12 @@ cards:
           quote: 弱火加全程不停搅拌 7～10 分钟，搅到卡仕达奶油般的浓稠状态。
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 0a710cca4bb296f4
+      date: 2026-11-25
+      hash: f92bb7f4ee691e02
 
   - id: fluffy-tamagoyaki-method
     status: reviewed
+    recipe: true
     source:
       anchor: '蓬松玉子烧：四个不翻车的要点'
     slot: anytime
@@ -114,12 +116,13 @@ cards:
         quote: '只要没和蛋液混匀，就一定有怎么都搅不散的硬块出现。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 10c8d7741e6b71c9
+      date: 2026-11-25
+      hash: 602c51c39af17d59
     name: 做蓬松玉子烧
 
   - id: fluffy-tamagoyaki-four-keys
     status: reviewed
+    recipe: true
     source:
       anchor: '蓬松玉子烧：四个不翻车的要点'
     slot: anytime
@@ -160,12 +163,13 @@ cards:
         quote: '中途塌掉很容易让人想放弃，但最后只要形状出来了就没问题，表面稍微塌一点，翻到盘子里那面烤色依然很漂亮。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: c7607acdd1a534da
+      date: 2026-11-25
+      hash: d1651c603d473b55
     name: 玉子烧不翻车的四个要点
 
   - id: matcha-chiffon-pudding
     status: reviewed
+    recipe: true
     source:
       anchor: '三道蓬松食谱'
     slot: anytime
@@ -226,12 +230,13 @@ cards:
         quote: '出炉后按喜好撒糖粉。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 5123c7405ca55262
+      date: 2026-11-25
+      hash: 8fd5dbadf414e6f3
     name: 做抹茶戚风布丁
 
   - id: fluffy-omurice
     status: reviewed
+    recipe: true
     source:
       anchor: '三道蓬松食谱'
     slot: anytime
@@ -290,12 +295,13 @@ cards:
         quote: '不要戳破蛋皮'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: fa4a013a90f6be37
+      date: 2026-11-25
+      hash: bcb1124feecba279
     name: 做蓬松蛋包饭
 
   - id: spanish-potato-tortilla
     status: reviewed
+    recipe: true
     source:
       anchor: '三道蓬松食谱'
     slot: anytime
@@ -366,12 +372,13 @@ cards:
         quote: '200℃ 烤箱或烤面包机烤 20 分钟——表面出现焦香的金黄色即可。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 274ebe95d92087f1
+      date: 2026-11-25
+      hash: d871c929534e8bea
     name: 做西班牙土豆蛋饼
 
   - id: creamy-scrambled-eggs
     status: reviewed
+    recipe: true
     source:
       anchor: '弱火慢搅：极致的滑嫩'
     slot: anytime
@@ -419,12 +426,13 @@ cards:
         quote: '不出现结块的关键，就是弱火 + 全程不停搅拌。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 6b16d5d41ed47f81
+      date: 2026-11-25
+      hash: 0178274ba4e31e56
     name: 弱火慢搅的滑嫩炒蛋
 
   - id: creamy-egg-udon
     status: reviewed
+    recipe: true
     source:
       anchor: '两道极致滑嫩炒蛋的延伸'
     slot: anytime
@@ -454,12 +462,13 @@ cards:
         quote: '再盖一颗蛋黄也很推荐。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 44e29d6f0012332e
+      date: 2026-11-25
+      hash: e10fc3d177bd8015
     name: 做滑蛋乌冬
 
   - id: anchovy-creamy-eggs
     status: reviewed
+    recipe: true
     source:
       anchor: '两道极致滑嫩炒蛋的延伸'
     slot: anytime
@@ -500,12 +509,13 @@ cards:
           - '说明书推荐的搭配：西兰花、秋葵、甜椒、土豆、面包等。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: f3bc35529561d5e1
+      date: 2026-11-25
+      hash: eacca0e6fb0d2535
     name: 做凤尾鱼滑蛋
 
   - id: cornstarch-moisture-principle
     status: reviewed
+    recipe: true
     source:
       anchor: '最高伙伴是玉米淀粉'
     slot: anytime
@@ -544,6 +554,6 @@ cards:
         quote: '节目组一句话总结：玉米淀粉之所以是最佳搭档，因为鸡蛋才是生命的源头。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 2f387f94cf4560ce
+      date: 2026-11-25
+      hash: e50d12ade5d79ab1
     name: 玉米淀粉保住蛋的水分

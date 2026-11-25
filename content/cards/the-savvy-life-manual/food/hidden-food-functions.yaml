@@ -74,6 +74,7 @@ cards:
         unit: 周
         what: 冷藏后用完的期限
         quote: 冷藏保存，1 周左右用完；一旦变质就停用。
+        approximate: true
     steps:
       - id: start-with-three-drops
         text: 从 3～4 滴开始加，再逐步调整（放多了会发酸）。
@@ -90,10 +91,11 @@ cards:
         quote: 用量只是大致标准，食材不同需要微调。
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: f036ec8b1b7ff126
+      date: 2026-11-25
+      hash: 2906653f203a186a
   - id: mashed-potato-dough-knots
     status: reviewed
+    recipe: true
     name: 土豆泥团子：微波 4+3 分钟
     source:
       anchor: 食谱
@@ -165,5 +167,5 @@ cards:
         quote: 用细孔擦泥器口感更细腻，注意别伤到手。
     review:
       by: AI（作者授权代签）
-      date: 2026-11-09
-      hash: 64454946549d1b14
+      date: 2026-11-25
+      hash: 0c8262b9146cdb3d

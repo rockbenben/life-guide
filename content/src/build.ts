@@ -192,6 +192,7 @@ function stripQuotes(card: Card): BuiltCard {
     // 屏上显示的动作名（没有就让它在 App 里回落到小节名）
     name: card.name,
     slot: card.slot,
+    recipe: card.recipe,
     remind,
     effect: effect ?? null,
     dose: card.dose?.map((d) => {

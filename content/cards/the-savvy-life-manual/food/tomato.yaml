@@ -7,6 +7,7 @@ ignore:
 cards:
   - id: sear-tomato-in-olive-oil
     status: reviewed
+    recipe: true
     name: "橄榄油煎番茄"
     source:
       anchor: "番茄煮出来没味道？用橄榄油煎透 3 分钟"
@@ -51,10 +52,11 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 6ff59d1a32eb1255
+      date: 2026-11-25
+      hash: 52a166753931ccbe
   - id: make-okuda-tomato-sauce
     status: reviewed
+    recipe: true
     source:
       anchor: "奥田式番茄酱：油与番茄的平衡"
     slot: anytime
@@ -137,8 +139,8 @@ cards:
         quote: "面不要另外加盐"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 4fb211ac1875f745
+      date: 2026-11-25
+      hash: b6bef8744ce71316
     name: 奥田式番茄酱：油番茄配平
   - id: use-tomato-paste
     status: reviewed
@@ -167,6 +169,7 @@ cards:
     name: 汤里加番茄膏提味
   - id: make-tomato-butter-curry
     status: reviewed
+    recipe: true
     name: "用番茄膏煮鸡肉咖喱"
     source:
       anchor: "番茄膏：万能调味料"
@@ -265,11 +268,12 @@ cards:
         text: "鸡肉切太大火不易熟透，务必切小。"
         quote: "鸡肉切太大火不易熟透，务必切小。"
     review:
-      by: benson
-      date: 2026-10-22
-      hash: bacfee848f227bb0
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: bdba60287351eec5
   - id: make-pickled-daikon-tomato-sauce
     status: reviewed
+    recipe: true
     source:
       anchor: "番茄膏：万能调味料"
     slot: anytime
@@ -354,8 +358,8 @@ cards:
         quote: "除了大根，黄瓜、花椰菜、白菜等各类蔬菜都能用。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 0deaf4ceaff7f171
+      date: 2026-11-25
+      hash: d1896e1a74aa9ecb
     name: 腌萝卜配番茄膏酱
   - id: choose-tomato-by-stem-star
     status: reviewed
@@ -384,6 +388,7 @@ cards:
     name: 看蒂部星星挑番茄
   - id: cut-tomato-on-star-lines
     status: reviewed
+    recipe: true
     source:
       anchor: "挑番茄：看蒂部的「星星」"
     slot: anytime
@@ -399,8 +404,8 @@ cards:
         quote: "就能在不让果汁流出来的状态下切开"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 045f00bc1e6d3448
+      date: 2026-11-25
+      hash: 247eb9c386f41c77
     name: 沿星标线切番茄
   - id: eat-tomato-jelly-with-flesh
     status: reviewed
@@ -428,6 +433,7 @@ cards:
     name: 连果冻一起吃番茄
   - id: use-oil-to-sear-high-moisture-tomato
     status: reviewed
+    recipe: true
     source:
       anchor: "日本番茄为什么不能加水煮"
     slot: anytime
@@ -461,6 +467,6 @@ cards:
         quote: "油本身也是健康风险。油炸本身有负面影响"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 10f765b38b4b7e6b
+      date: 2026-11-25
+      hash: 753289ba90d16cad
     name: 番茄不加水用油煎

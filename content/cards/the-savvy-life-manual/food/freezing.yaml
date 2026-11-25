@@ -96,6 +96,7 @@ cards:
 
   - id: clam-chowder
     status: reviewed
+    recipe: true
     name: "蛤蜊浓汤"
     source:
       anchor: '食谱一：蛤蜊浓汤（クラムチャウダー）'
@@ -175,11 +176,12 @@ cards:
         quote: '口还没合上的蛤蜊不能吃。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: c0ec6d8183be2196
+      date: 2026-11-25
+      hash: 7fafb56d02b38d63
 
   - id: fragrant-pasta
     status: reviewed
+    recipe: true
     source:
       anchor: '食谱二：香气爆发意面'
     slot: anytime
@@ -229,8 +231,8 @@ cards:
           - '烤肉类：大葱、洋葱、柠檬。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: cbef251e81d6b11b
+      date: 2026-11-25
+      hash: 580e6217fa973a27
     name: 做香气爆发意面
 
   - id: umami-by-freezing
@@ -268,6 +270,7 @@ cards:
 
   - id: aroma-by-freezing
     status: reviewed
+    recipe: true
     source:
       anchor: '冷冻为什么能让香气爆发'
     slot: anytime
@@ -291,6 +294,6 @@ cards:
         quote: '冻蔬菜、冻水果同样适用。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: a9607472858f3848
+      date: 2026-11-25
+      hash: 9cfb70ac19484104
     name: 冻硬后擦成细屑

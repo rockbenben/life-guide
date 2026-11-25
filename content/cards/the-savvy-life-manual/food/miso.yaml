@@ -63,6 +63,7 @@ cards:
 
   - id: miso-golden-triangle-sauces
     status: reviewed
+    recipe: true
     name: "用味噌调番茄奶酱"
     source:
       anchor: '法则：乳制品 ＋ 酸味食材 ＋ 味噌'
@@ -119,11 +120,12 @@ cards:
         quote: '要连肉一起加热时，味噌容易焦，要加 1 大勺水。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: ae5053ea62499e78
+      date: 2026-11-25
+      hash: 6ffe6d4a2fd679a5
 
   - id: sauce-burst-miso-method-and-dishes
     status: reviewed
+    recipe: true
     source:
       anchor: '酱爆：把味噌的醇厚推到极限'
     slot: anytime
@@ -178,12 +180,13 @@ cards:
         quote: '换用米味噌以外的味噌时，请按盐分浓度 12% 换算分量再下锅。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 51ce67ec708232b6
+      date: 2026-11-25
+      hash: f2411a7e7762e51c
     name: 用酱爆法做味噌料理
 
   - id: miso-curry-laksa
     status: reviewed
+    recipe: true
     name: "用味噌酱汁做咖喱叻沙"
     source:
       anchor: '应用一：咖喱叻沙「ラクサ」'
@@ -238,11 +241,12 @@ cards:
         quote: '保存期限：冷藏 3～4 天。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: b65fa02867324a45
+      date: 2026-11-25
+      hash: ae79c7072483e5b3
 
   - id: miso-basque-cheesecake
     status: reviewed
+    recipe: true
     name: "巴斯克味噌芝士蛋糕"
     source:
       anchor: '应用二：巴斯克风味芝士蛋糕（超低负担）'
@@ -332,5 +336,5 @@ cards:
         quote: '说明书没有给这份蛋糕标注热量或营养成分数据，只以「超ヘルシー（超低负担）」作为定性说法；也没有提到无麸质、糖醇等替代方案。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: b4bf963cdb672166
+      date: 2026-11-25
+      hash: 903b44447f6b17c6

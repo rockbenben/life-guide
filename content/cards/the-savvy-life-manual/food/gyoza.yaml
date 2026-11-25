@@ -7,6 +7,7 @@ ignore:
 cards:
   - id: gyoza-reduce-water
     status: reviewed
+    recipe: true
     name: "饺子少放水"
     source:
       anchor: '饺子皮发烂？水从 250ml 减到 40ml'
@@ -29,11 +30,12 @@ cards:
         text: '不会包就用少褶 & 口角压紧的包法'
         quote: '不会包就用少褶 & 口角压紧的包法'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 58eb236b8f57df59
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 9f838be5c2b40547
   - id: gyoza-steam-water-purpose
     status: reviewed
+    recipe: true
     source:
       anchor: '水从 250ml 减到 40ml'
     slot: anytime
@@ -62,11 +64,12 @@ cards:
         quote: '把锅里的水大幅减少、认真蒸透，就能在家里做出糯糯皮的店味饺子。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: a0b4f8a7d7d74ba5
+      date: 2026-11-25
+      hash: dacce46b54053bfc
     name: 饺子水减到 40ml
   - id: gyoza-steam-then-fry
     status: reviewed
+    recipe: true
     source:
       anchor: '煎法：先蒸后煎，收汁出焦壳'
     slot: anytime
@@ -124,11 +127,12 @@ cards:
         quote: '盖铝箔是为了高效利用蒸汽，别省。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: abaa682330e4b802
+      date: 2026-11-25
+      hash: 1c989270a292dc36
     name: 饺子先蒸后煎出焦壳
   - id: gyoza-few-pleats
     status: reviewed
+    recipe: true
     source:
       anchor: '少褶包法：不会包也能包'
     slot: anytime
@@ -161,11 +165,12 @@ cards:
         quote: '包好的饺子用上面「煎法」一节的煎法去煎，会得到更饱满、更糯糯的饺子。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: b27c5d6dfe7cc927
+      date: 2026-11-25
+      hash: d717425cf2273fab
     name: 少褶包法锁住肉汁
   - id: gyoza-cabbage-pork-filling
     status: reviewed
+    recipe: true
     name: "白菜猪肉馅"
     source:
       anchor: '惊艳的肉汁：白菜猪肉馅（约 25 个份）'
@@ -249,5 +254,5 @@ cards:
         quote: '用皮包入适量馅料。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 0e06968011766be4
+      date: 2026-11-25
+      hash: 5b5f251da5eb4653

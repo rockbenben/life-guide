@@ -190,8 +190,11 @@ cards:
         quote: "每周练 3 天以上"
     steps:
       - id: hip-rotation-setup
-        text: "起始姿势同 。"
-        quote: "起始姿势同 ①。"
+        text: "屈膝仰卧，双脚分开约一个拳头宽。两侧手掌插入腰背下方。"
+        quote:
+          - 起始姿势同 ①。
+          - 屈膝仰卧，双脚分开约一个拳头宽。
+          - 两侧手掌插入腰背下方。
       - id: hip-rotation-open
         text: "呼气，在手掌受力不变的范围内，把双脚向外侧打开。"
         quote: "呼气，在手掌受力不变的范围内，把双脚向外侧打开。"
@@ -212,8 +215,8 @@ cards:
         quote: "没在动的那条腿，膝盖位置不能跟着移动。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: e78e27ddadd73071
+      date: 2026-11-25
+      hash: bd8b0b0eb164e618
     name: 仰卧开合双腿
 
   - id: side-lying-leg-lift

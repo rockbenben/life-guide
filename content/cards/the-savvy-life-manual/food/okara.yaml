@@ -13,6 +13,7 @@ ignore:
 cards:
   - id: okara-hydrate-before-cooking
     status: reviewed
+    recipe: true
     name: "豆渣先泡水"
     source:
       anchor: '豆渣：泡水炒过才蓬松，8 道食谱照做'
@@ -25,12 +26,13 @@ cards:
         text: '豆渣吸水性极强，只要让它吸够水，口感会彻底翻面'
         quote: '豆渣吸水性极强，只要让它吸够水，口感会彻底翻面'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 4f3af74cce95de67
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: c4e1e65215e6b950
 
   - id: okara-moisture-lock
     status: reviewed
+    recipe: true
     source:
       anchor: '保湿招数：把水锁住'
     slot: anytime
@@ -55,12 +57,13 @@ cards:
         quote: '豆渣和玉米淀粉先拌匀'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 531eb1983ed8ac81
+      date: 2026-11-25
+      hash: 69ec113b4b163bf6
     name: 豆渣吸水后拌油锁水
 
   - id: okara-vegetable-stew
     status: reviewed
+    recipe: true
     name: "豆渣炖菜"
     source:
       anchor: '食谱一：松软多汁豆渣炖菜（4 人份）'
@@ -151,11 +154,12 @@ cards:
         quote: '建议用鲜豆渣做；配料完全可以按自己的喜好替换。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: d6fa48fe7562a56c
+      date: 2026-11-25
+      hash: 09c64ec42d6084ff
 
   - id: okara-meat-sauce
     status: reviewed
+    recipe: true
     name: "用豆渣做仿肉酱意面酱"
     source:
       anchor: '食谱二：仿肉酱意面酱（2 人份）'
@@ -268,11 +272,12 @@ cards:
         quote: '建议用鲜豆渣；这份酱不只用于意面，做笔尖面或千层面的酱汁也可以'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: ba3e367cab255962
+      date: 2026-11-25
+      hash: 68a85c5bce4ecfd9
 
   - id: okara-bonito-style-flakes
     status: reviewed
+    recipe: true
     name: "豆渣鲣鱼松"
     source:
       anchor: '食谱三：豆渣「鲣鱼松」（石原里美设计，2～3 人份）'
@@ -337,11 +342,12 @@ cards:
           - '像帕玛森芝士那样拌沙拉、撒在荞麦面或年糕上也都不错'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: c638a8c150e140b4
+      date: 2026-11-25
+      hash: df3eee374ae847d0
 
   - id: okara-crepe
     status: reviewed
+    recipe: true
     name: "用豆渣粉做可丽饼"
     source:
       anchor: '两道甜点'
@@ -409,5 +415,5 @@ cards:
         quote: '说明书建议可丽饼用豆渣粉做；除了水果，夹鸡肉、金枪鱼等咸味配料也很好吃。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: fc9a9dc14a7c0b5e
+      date: 2026-11-25
+      hash: 2e0706985a3639df

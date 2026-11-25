@@ -11,6 +11,7 @@ ignore:
 cards:
   - id: chili-oil-dry-stir
     status: reviewed
+    recipe: true
     name: "干炒辣椒做辣油"
     source:
       anchor: '做法一：干炒型辣椒油（基础版）'
@@ -65,11 +66,12 @@ cards:
         quote: '油会氧化，1 周内用完。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 71cd9b80da1cca9b
+      date: 2026-11-25
+      hash: 2d416531df32001a
 
   - id: chili-oil-hot-oil
     status: reviewed
+    recipe: true
     name: "泼热油做辣椒油"
     source:
       anchor: '做法二：泼油型，甜香更明显'
@@ -123,11 +125,12 @@ cards:
         quote: '浇热油这一步会溅油、冒烟，务必在周围没有任何东西、通风良好的地方操作。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 8d49bb8bf8255e3a
+      date: 2026-11-25
+      hash: fc184c1196fd95fb
 
   - id: chili-oil-four-uses
     status: reviewed
+    recipe: true
     name: "菜做好后淋辣椒油"
     source:
       anchor: '怎么用：四个「只淋油」的做法'
@@ -161,12 +164,13 @@ cards:
         text: '用量提醒：因为是真的辣，每道菜 1～2 大勺为宜，别手抖。'
         quote: '用量提醒：因为是真的辣，每道菜 1～2 大勺为宜，别手抖。'
     review:
-      by: benson
-      date: 2026-10-22
-      hash: 6e6060305f8fd5bc
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 60a6e6bf1f53b440
 
   - id: magic-salt-liquid-prep
     status: reviewed
+    recipe: true
     name: "泡辣椒做减盐调味液"
     source:
       anchor: '辛味能让大脑把咸味判得更咸'
@@ -210,8 +214,8 @@ cards:
         quote: '建议1 个月内用完。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 402d121e09e655b6
+      date: 2026-11-25
+      hash: 77913cdbafff0f0a
 
   - id: magic-salt-liquid-use
     status: reviewed

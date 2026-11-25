@@ -9,7 +9,7 @@
  * 卡片提醒按各自的每天 / 每周 / 隔几天 / 一次规则展开。
  */
 
-import type { Card } from "./routine.ts";
+import { canJoinRoutine, type Card } from "./routine.ts";
 import { cardName } from "./lines.ts";
 import { dayOf } from "./day.ts";
 import { matchesCardSlot } from "../../../schema/slots.ts";
@@ -41,7 +41,7 @@ export interface IcsOptions {
   /** 日常清单（整天跳过判断：某一段的卡全跳过时，整段事件也排除当天） */
   routine?: string[];
   /** 用来把 cardId 换成名字；判断整段是否全跳过时也看 slot */
-  cards?: Pick<Card, "id" | "source" | "remind" | "customName" | "name" | "slot">[];
+  cards?: Pick<Card, "id" | "source" | "remind" | "customName" | "name" | "slot" | "recipe" | "articleKind">[];
 }
 
 function pad(n: number): string {
@@ -160,7 +160,7 @@ export function buildIcs(opts: IcsOptions): string {
     const day = dayOf(start.getTime());
     const ids = (opts.routine ?? []).filter((id) => {
       const c = cardsById.get(id);
-      return c && matchesCardSlot(c.slot, slot);
+      return c && canJoinRoutine(c) && matchesCardSlot(c.slot, slot);
     });
     return (
       ids.length > 0 &&
@@ -173,7 +173,7 @@ export function buildIcs(opts: IcsOptions): string {
   for (const r of opts.cardReminders ?? []) {
     if (!r.on || !r.cardId) continue;
     const card = cardsById.get(r.cardId);
-    if (!card) continue;
+    if (!card || !canJoinRoutine(card)) continue;
     const start = nextOccurrence(r, new Date(now));
     if (!start) continue;
     let rrule: string | undefined;

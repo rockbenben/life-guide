@@ -19,6 +19,7 @@ ignore:
 cards:
   - id: 'maple-universal-seasoning'
     status: reviewed
+    recipe: true
     name: "枫糖浆调万能调味液"
     source:
       anchor: '万能调味液（なこり液）'
@@ -67,11 +68,12 @@ cards:
         text: '冷藏保存、最好在 2～3 天内用完'
         quote: '冷藏保存、最好在 2～3 天内用完'
     review:
-      by: benson
-      date: 2026-10-22
-      hash: 7426bd79db2f6cab
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: a8b55af4770c89cf
   - id: 'maple-seasoning-chawanmushi'
     status: reviewed
+    recipe: true
     source:
       anchor: '三款枫糖浆风味食谱'
     slot: anytime
@@ -117,7 +119,7 @@ cards:
           - '耐热容器里放入鸡肉、香菇和金针菇'
           - '静静注入第 1 步的蛋液，一格一格地加'
       - id: 'steam-chawanmushi'
-        text: '蒸锅上汽后放入大火 2 分钟，再转小火约 10 分钟出锅撒上三之叶'
+        text: '蒸锅上汽后放入，大火蒸 2 分钟，再转小火约 10 分钟。出锅撒上三之叶。'
         quote:
           - '蒸锅上汽后放入'
           - '大火 2 分钟，再转小火约 10 分钟'
@@ -134,11 +136,12 @@ cards:
           - '延长小火的加热时间'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 5bac5758027d6806
+      date: 2026-11-25
+      hash: 929553c2697e42e8
     name: 做枫糖浆茶碗蒸
   - id: 'maple-seasoning-oyakodon'
     status: reviewed
+    recipe: true
     name: "枫糖浆鸡肉盖饭"
     source:
       anchor: '三款枫糖浆风味食谱'
@@ -171,7 +174,7 @@ cards:
         quote: '2 碗'
     steps:
       - id: 'cook-oyakodon'
-        text: '小锅里放入 A 组和鸡肉、洋葱中火加热 3～4 分钟直到鸡肉完全熟透'
+        text: '小锅里放入 A 组、鸡肉和洋葱，中火加热 3～4 分钟，直到鸡肉完全熟透。'
         quote:
           - '小锅里放入 A 组和鸡肉、洋葱'
           - '中火加热 3～4 分钟'
@@ -181,7 +184,7 @@ cards:
           sec: 240
           quote: 中火加热 3～4 分钟
       - id: 'add-egg'
-        text: '一边搅拌一边倒入打散的鸡蛋回锅后中火再加热约 2 分钟达到半熟就关火'
+        text: '一边搅拌，一边倒入打散的鸡蛋。回锅后中火再加热约 2 分钟，达到半熟就关火。'
         quote:
           - '一边搅拌一边倒入打散的鸡蛋'
           - '回锅后中火再加热约 2 分钟'
@@ -200,10 +203,11 @@ cards:
         quote: '锅小只做一人份的话，把 1～3 步重复一轮即可'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 009433f2aac9b555
+      date: 2026-11-25
+      hash: 3f42400281d18e8f
   - id: 'maple-seasoning-soba'
     status: reviewed
+    recipe: true
     source:
       anchor: '三款枫糖浆风味食谱'
     slot: anytime
@@ -248,11 +252,12 @@ cards:
         quote: '盛入器皿，撒上葱花'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 1d1e93fed98ae934
+      date: 2026-11-25
+      hash: f50c10741950e856
     name: 做枫糖浆荞麦面
   - id: 'maple-miso-rice-balls'
     status: reviewed
+    recipe: true
     name: "饭团刷味噌枫糖浆烤"
     source:
       anchor: '枫糖浆的四道「高手」食谱'
@@ -299,11 +304,12 @@ cards:
           - '枫糖浆的用量'
           - '按口味自行增减'
     review:
-      by: benson
-      date: 2026-10-22
-      hash: 33244a2905246aed
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 53e07352c2179322
   - id: 'soy-butter-maple-syrup'
     status: reviewed
+    recipe: true
     source:
       anchor: '越过黄油：三种香气叠加糖浆'
     slot: anytime
@@ -359,6 +365,6 @@ cards:
         quote: '全程用冰水碗冷藏着打，乳化效果会明显更好'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 3534546b5905796a
+      date: 2026-11-25
+      hash: 9dbefd037d343be8
     name: 黄油枫糖浆打糖浆

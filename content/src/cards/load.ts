@@ -50,6 +50,7 @@ export interface Card {
   name?: string;
   review?: { by: string; date: string; hash: string } | null;
   slot?: CardSlot;
+  recipe?: true;
   images?: string[];
   remind: { text: string; quote: string | string[] };
   effect?: { text: string; quote: string | string[] } | null;

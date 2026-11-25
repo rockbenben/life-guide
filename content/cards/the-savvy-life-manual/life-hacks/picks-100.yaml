@@ -226,6 +226,7 @@ cards:
   # 旧 id 记在 formerIds 里 —— 用户的盖章记录、日常清单靠它认领回来。
   - id: marinate-chicken-breast
     status: reviewed
+    recipe: true
     source:
       anchor: 鸡胸肉：袋揉的损耗，以及更好的办法
     slot: anytime
@@ -301,7 +302,7 @@ cards:
           sec: 60
           quote: 沙沙摇 1 分钟
       - id: cook-thoroughly
-        text: 摇完就照平常烤或炸即可，想更嫩就先彻底加热熟透。
+        text: 摇完后烤或炸至彻底熟透。
         quote: 摇完就照平常烤或炸即可，想更嫩就先彻底加热熟透。
       - id: avoid-bag-kneading
         text: 袋揉相当于在揉肉，会施加力量，把肉里的汁水挤出去
@@ -320,7 +321,7 @@ cards:
           - D 橘子酱
           - E 蒜香蛋黄酱
       - id: add-menu-seasoning
-        text: 辣酱 2 小勺、蒜蓉 1 小勺、酱油 1 小勺紫苏粉 1 小勺、姜蓉 1 小勺、紫苏粉少许（加热后按口味加）青海苔 2 小勺、酱油 1 小勺橘子酱 1 大勺半、酱油 2 小勺蛋黄酱 1 大勺、蒜蓉 1 小勺、酱油 1 小勺
+        text: A：辣酱 2 小勺、蒜蓉 1 小勺、酱油 1 小勺。B：紫苏粉 1 小勺、姜蓉 1 小勺、紫苏粉少许（加热后按口味加）。C：青海苔 2 小勺、酱油 1 小勺。D：橘子酱 1 大勺半、酱油 2 小勺。E：蛋黄酱 1 大勺、蒜蓉 1 小勺、酱油 1 小勺。
         quote:
           - 辣酱 2 小勺、蒜蓉 1 小勺、酱油 1 小勺
           - 紫苏粉 1 小勺、姜蓉 1 小勺、紫苏粉少许（加热后按口味加）
@@ -353,8 +354,8 @@ cards:
         quote: 盐同时负责调味，按自己口味调整
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 2795f49bffd8f2ae
+      date: 2026-11-25
+      hash: eac7a495754719b9
     name: 腌鸡胸肉：用摇的
     formerIds:
       - shake-chicken-breast

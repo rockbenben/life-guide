@@ -9,6 +9,7 @@ ignore:
 cards:
   - id: make-salted-apple
     status: reviewed
+    recipe: true
     name: "熬盐苹果当调味料"
     source:
       anchor: "先熬一罐「盐苹果」"
@@ -72,11 +73,12 @@ cards:
         quote: "加热时间会因品种和季节不同而略有差别。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: fe79d46b46488557
+      date: 2026-11-25
+      hash: d0d7ad68bf620cc3
 
   - id: make-wet-meat-sauce
     status: reviewed
+    recipe: true
     source:
       anchor: "肉酱意面：让绞肉变湿润的关键"
     slot: anytime
@@ -146,12 +148,13 @@ cards:
         quote: "提前拌这一步很关键"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: b9abff432c1ed0e7
+      date: 2026-11-25
+      hash: 0de2cce68cb41a0e
     name: 盐苹果拌绞肉做肉酱
 
   - id: make-tender-chicken-breast
     status: reviewed
+    recipe: true
     source:
       anchor: "鸡胸肉：嫩到中心也不柴"
     slot: anytime
@@ -229,8 +232,8 @@ cards:
         quote: "腌得久一点更好。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 9b7ead6503987258
+      date: 2026-11-25
+      hash: 6853b6a9a0f9060a
     name: 盐苹果揉鸡胸肉不柴
 
   - id: store-whole-apple
@@ -297,6 +300,7 @@ cards:
 
   - id: use-leftover-salt-apple
     status: reviewed
+    recipe: true
     source:
       anchor: "保存：给苹果「松口气」"
     slot: anytime
@@ -319,8 +323,8 @@ cards:
           - "再堆一点盐苹果，就是一份简易小点。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 201dac2569229430
+      date: 2026-11-25
+      hash: 89022d0f74dae241
     name: 剩盐苹果拌冰淇淋
 
   - id: choose-widely-circulated-apple

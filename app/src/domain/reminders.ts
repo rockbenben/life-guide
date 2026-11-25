@@ -17,11 +17,11 @@
  * 「下一次是哪一刻」只有这一处算法（nextOccurrence）：桌面端、手机端、浏览器
  * 都从这里取时刻，主进程不另写一份日期算法（D7：推算 ≠ 原文，规则也别分叉）。
  */
-import type { Card } from "./routine.ts";
+import { canJoinRoutine, type Card } from "./routine.ts";
 import type { Cadence } from "./cadence.ts";
 import { dayOf, localDate } from "./day.ts";
 import { cardName, displayNames } from "./lines.ts";
-import { firstCardSlot, matchesCardSlot, type CardSlot } from "../../../schema/slots.ts";
+import { firstCardSlot, matchesCardSlot, type CardSlot, type DaySlot } from "../../../schema/slots.ts";
 
 export type ReminderMode = "daily" | "weekly" | "interval" | "once";
 
@@ -108,11 +108,13 @@ export function cardReminderId(cardId: string): string {
 }
 
 /** 新建一条卡片提醒时给的默认时刻：按这张卡属于哪一段来。 */
-export function defaultTimeForSlot(slot?: CardSlot): string {
-  const first = firstCardSlot(slot);
-  if (first === "morning") return "07:00";
-  if (first === "daytime") return "12:00";
-  if (first === "evening") return "21:00";
+export function defaultTimeForSlot(slot?: CardSlot, currentSlot?: DaySlot): string {
+  const band = currentSlot && typeof slot === "object" && slot.includes(currentSlot)
+    ? currentSlot
+    : firstCardSlot(slot);
+  if (band === "morning") return "07:00";
+  if (band === "daytime") return "12:00";
+  if (band === "evening") return "21:00";
   return "09:00";
 }
 
@@ -264,7 +266,7 @@ export function reminderSuggestion(
   let skippedHere = 0;
   for (const id of routine) {
     const c = byId.get(id);
-    if (!c) continue;
+    if (!c || !canJoinRoutine(c)) continue;
     if (!matchesCardSlot(c.slot, slot)) continue;
     if (skippedIds.has(id)) {
       skippedHere++;
@@ -398,7 +400,7 @@ export function buildSpecs(
   for (const r of reminders) {
     if (!r.on) continue;
     const card = r.cardId ? cards.find((c) => c.id === r.cardId) : null;
-    if (r.cardId && !card) continue;
+    if (r.cardId && (!card || !canJoinRoutine(card))) continue;
 
     /** 整段提醒落在哪一段；绑在卡上的提醒不用它。 */
     const slot = r.slot ?? "morning";
@@ -407,7 +409,7 @@ export function buildSpecs(
       ? []
       : routine.filter((id) => {
           const c = cards.find((x) => x.id === id);
-          return c && matchesCardSlot(c.slot, slot);
+          return c && canJoinRoutine(c) && matchesCardSlot(c.slot, slot);
         });
 
     /**

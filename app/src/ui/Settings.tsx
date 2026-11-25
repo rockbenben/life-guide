@@ -27,7 +27,7 @@ import {
   type SyncKind,
 } from "../data/sync.ts";
 import type { Card, ModeCounts } from "../domain/routine.ts";
-import { variantAvailability } from "../domain/routine.ts";
+import { canJoinRoutine, variantAvailability } from "../domain/routine.ts";
 import {
   describeReminder,
   type ChangeReminders,
@@ -434,11 +434,12 @@ export function Settings({
               const name = card
                 ? (names.get(card.id) ?? cardName(card))
                 : r.label;
+              const referenceOnly = card && !canJoinRoutine(card);
               return (
                 <div class="lg-remcard" key={r.id}>
                   <span class="lg-remcardname">{name}</span>
                   <span class="lg-remval">
-                    {r.on ? describeReminder(r) : "已关闭"}
+                    {referenceOnly ? "已停用（手册参考）" : r.on ? describeReminder(r) : "已关闭"}
                   </span>
                   <button
                     class="lg-linkbtn"

@@ -192,9 +192,10 @@ export function auditContent(cardsDir = CARDS_DIR): AuditResult {
     const c = byId.get(id);
     if (!c) routineBad.push(`${id}(不存在)`);
     else if (c.status !== "reviewed") routineBad.push(`${id}(没签字)`);
+    else if (c.recipe) routineBad.push(`${id}(烹饪参考)`);
     else if (l0kind(loaded, id) === "condition") routineBad.push(`${id}(疾病类，不该进今日清单)`);
   }
-  findings.push({ kind: "默认清单有问题", detail: "不存在 / 没签字 / 重复 / 疾病类", ids: routineBad });
+  findings.push({ kind: "默认清单有问题", detail: "不存在 / 没签字 / 重复 / 疾病类 / 烹饪参考", ids: routineBad });
 
   const all = loaded.flatMap((l) => l.data.cards);
   const steps = all.reduce((a, c) => a + c.steps.length, 0);

@@ -17,7 +17,7 @@ export interface DiscoverPanelProps {
   pool: number;
   mode: Mode;
   tags: string[];
-  onOpenArticle?: (path: string) => void;
+  onOpenArticle?: (path: string, anchor?: string) => void;
   onAdd: (card: Card) => void;
   onNext: () => void;
 }

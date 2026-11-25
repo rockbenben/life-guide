@@ -10,6 +10,7 @@
  *   content signing-list
  *   content draft <article> [--all] [--dry-run]
  *   content audit [--article <path>] [--no-llm] [--report-only] [--resume]
+ *   content audit --all-cards [--article <path>]
  *   content slot-check
  *   content approx-check
  *   content repair-quotes
@@ -674,6 +675,7 @@ async function cmdDraft(): Promise<number> {
 async function cmdAudit(): Promise<number> {
   const only = arg("article");
   const noLlm = has("no-llm");
+  const all = has("all-cards");
   const loaded = loadAllCards(CARDS_DIR);
 
   let articles = loaded.map((l) => l.data);
@@ -685,10 +687,11 @@ async function cmdAudit(): Promise<number> {
     }
     articles = articles.filter((a) => a.article === rel);
   }
-  // 已签字的卡不用再审
-  articles = articles
-    .map((a) => ({ ...a, cards: a.cards.filter((c) => c.status !== "reviewed") }))
-    .filter((a) => a.cards.length);
+  if (!all) {
+    articles = articles
+      .map((a) => ({ ...a, cards: a.cards.filter((c) => c.status !== "reviewed") }))
+      .filter((a) => a.cards.length);
+  }
 
   if (!articles.length) {
     console.log("\n没有待审的草稿卡。");
@@ -704,8 +707,18 @@ async function cmdAudit(): Promise<number> {
   // 全部卡片（不只是这次要审的）：补引文与卡片文字时要用，
   // 早先审过的篇也得能补上。
   const allCards = new Map<string, Card>();
-  for (const l of loadAllCards(CARDS_DIR)) {
+  for (const l of loaded) {
     for (const c of l.data.cards) allCards.set(c.id, c);
+  }
+
+  if (all) {
+    const result = await runAudit({ articles, sources });
+    const enriched = enrichIssues(result.articles, allCards);
+    const reportPath = path.join(CONTENT, "audit-all-report.md");
+    fs.writeFileSync(reportPath, renderReport({ ...result, articles: enriched }, new Date().toISOString(), true), "utf8");
+    console.log(`全量机械复查：${articles.length} 篇 · ${result.stats.cards} 张卡 · ${result.stats.cards - result.stats.ok} 张待核对`);
+    console.log(`报告：${path.relative(ROOT, reportPath).replace(/\\/g, "/")}`);
+    return 0;
   }
 
   // 续跑：语义检查要几十分钟，凭据还可能中途过期。已审过的篇跳过，
@@ -1229,6 +1242,7 @@ switch (cmd) {
   content signing-list                          # 生成待签字清单
   content draft <文章路径> [--all] [--dry-run]
   content audit [--article <文章路径>] [--no-llm] [--report-only] [--resume]
+  content audit --all-cards [--article <文章路径>]   # 全量机械复查，不写入签字清单状态
   content slot-check                           # 逐篇检查时段标注
   content approx-check                          # 列出「原文写了约、卡上没标」的剂量行
   content repair-quotes                        # 给 draft 卡补全漏掉的引文

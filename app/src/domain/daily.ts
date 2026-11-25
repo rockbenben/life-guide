@@ -7,8 +7,7 @@
  * 疾病卡不在候选里 —— 它不是可做的动作（AGENTS.md §5.4）。
  */
 
-import type { Card } from "./routine.ts";
-import { isConditionCard } from "./notices.ts";
+import { canJoinRoutine, type Card } from "./routine.ts";
 import { isCustomCard } from "./custom.ts";
 import { HABIT_ID_PREFIX } from "./custom.ts";
 import { firstCardSlot, matchesCardSlot } from "../../../schema/slots.ts";
@@ -28,7 +27,7 @@ export function dailyCandidates(cards: Card[], myRoutine: string[]): Card[] {
   const routine = new Set(myRoutine);
   return cards.filter(
     (c) =>
-      !isConditionCard(c) &&
+      canJoinRoutine(c) &&
       // 用户自己加的不进「发现」：它是「我的」，不是「可以试试的」
       !isCustomCard(c) &&
       !routine.has(c.id),
@@ -176,7 +175,7 @@ export const STARTER_PER_SLOT = 3;
 export function starterPack(cards: Card[]): string[] {
   const perSlot: Record<string, string[]> = { morning: [], daytime: [], evening: [], anytime: [] };
   for (const c of [...cards]
-    .filter((c) => !isConditionCard(c))
+    .filter(canJoinRoutine)
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     const bucket = perSlot[firstCardSlot(c.slot)];
     if (bucket.length < STARTER_PER_SLOT) bucket.push(c.id);
@@ -214,8 +213,10 @@ export function initialRoutine(
   defaultRoutine: string[],
   cards: Card[],
 ): string[] {
-  if (saved !== undefined) return saved;
-  return defaultRoutine.length ? [...defaultRoutine] : starterPack(cards);
+  const referenceIds = new Set(cards.filter((card) => !canJoinRoutine(card)).map((card) => card.id));
+  if (saved !== undefined) return saved.filter((id) => !referenceIds.has(id));
+  const eligibleDefaults = defaultRoutine.filter((id) => !referenceIds.has(id));
+  return eligibleDefaults.length ? eligibleDefaults : starterPack(cards);
 }
 
 /** 今天这一屏该显示哪几张：在日常里、且属于当前时段（随时的一直在）。 */
@@ -228,8 +229,7 @@ export function todaysCards(
   const out: Card[] = [];
   for (const id of myRoutine) {
     const c = byId.get(id);
-    if (!c) continue;
-    if (isConditionCard(c)) continue;
+    if (!c || !canJoinRoutine(c)) continue;
     if (!matchesCardSlot(c.slot, slot)) continue;
     out.push(c);
   }
@@ -242,7 +242,7 @@ export function routineCards(cards: Card[], myRoutine: string[]): Card[] {
   const out: Card[] = [];
   for (const id of myRoutine) {
     const c = byId.get(id);
-    if (c && !isConditionCard(c)) out.push(c);
+    if (c && canJoinRoutine(c)) out.push(c);
   }
   return out;
 }

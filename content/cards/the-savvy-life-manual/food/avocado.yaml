@@ -7,6 +7,7 @@ ignore:
 cards:
   - id: milk-boil-ripening
     status: reviewed
+    recipe: true
     name: "牛奶煮牛油果催熟"
     source:
       anchor: '牛油果怎么催熟？牛奶中火煮 10 分钟就变软'
@@ -57,8 +58,8 @@ cards:
           quote: 若仅需使用果肉，捞出后可放入冰箱冷藏 20 分钟再用
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 89654973fa05fd18
+      date: 2026-11-25
+      hash: eec2112241636212
 
   - id: avocado-versatile-seasoning
     status: reviewed
@@ -86,6 +87,7 @@ cards:
 
   - id: milk-boiled-avocado-salad
     status: reviewed
+    recipe: true
     source:
       anchor: '牛奶煮的延伸：三道热菜'
     slot: anytime
@@ -139,12 +141,13 @@ cards:
         quote: '牛油果一煮过头就会发苦'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 284751d63d467723
+      date: 2026-11-25
+      hash: 5da791fe67ee8425
     name: 做牛油果牛奶沙拉
 
   - id: avocado-cream-soup
     status: draft
+    recipe: true
     source:
       anchor: '牛奶煮的延伸：三道热菜'
     slot: anytime
@@ -183,7 +186,9 @@ cards:
       - value: 1
         unit: '个'
         what: '市售浓汤块用量'
-        quote: '1 个'
+        quote:
+          - '市售浓汤块'
+          - '1 个（6g）'
     duration:
       basis: derived
       sec: 1020
@@ -218,6 +223,7 @@ cards:
 
   - id: avocado-dandan-noodles
     status: reviewed
+    recipe: true
     source:
       anchor: '牛奶煮的延伸：三道热菜'
     slot: anytime
@@ -300,12 +306,13 @@ cards:
         quote: '牛油果一煮过头就会发苦'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 3b1225037f70e11e
+      date: 2026-11-25
+      hash: 3240df0105a9ff8c
     name: 做牛油果担担面
 
   - id: avocado-hamburger-patty
     status: reviewed
+    recipe: true
     source:
       anchor: '混进肉馅的两道主菜'
     slot: anytime
@@ -380,12 +387,13 @@ cards:
         quote: '肉饼很软，翻面时动作要轻。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: f6cf080e482afabf
+      date: 2026-11-25
+      hash: f4b5f53d3df034d2
     name: 做牛油果汉堡饼
 
   - id: avocado-meat-roll
     status: reviewed
+    recipe: true
     source:
       anchor: '混进肉馅的两道主菜'
     slot: anytime
@@ -464,12 +472,13 @@ cards:
         quote: '成品很软，容易散，切的时候要等它彻底定形。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 3b09316caf69aa8f
+      date: 2026-11-25
+      hash: c01e436cdcde7945
     name: 做牛油果肉饼卷
 
   - id: avocado-brown-smoothie
     status: reviewed
+    recipe: true
     source:
       anchor: '已经变色的牛油果：打成果昔'
     slot: anytime
@@ -509,6 +518,6 @@ cards:
         quote: '有霉斑或腐败气味的牛油果不要吃。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 42937b08b7887ffa
+      date: 2026-11-25
+      hash: 81f805f45edf8763
     name: 变色的牛油果打成果昔

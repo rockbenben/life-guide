@@ -12,6 +12,7 @@
 import type { ArticleCards, Card } from "../cards/load.ts";
 import type { SourceIndex } from "../source/parse.ts";
 import type { Issue } from "./index.ts";
+import { isVerbatimSubstring, normalizeQuote } from "../source/normalize.ts";
 
 /**
  * 原文里「专门讲禁忌」的小节。
@@ -141,6 +142,7 @@ function fieldsOf(card: Card): { path: string; text: string; quote: string }[] {
 
 /** 文字比引文长多少倍：超过 3 倍就要看一眼，多半是卡片自己加了话。 */
 const LENGTH_RATIO_LIMIT = 3;
+const REFERENCE_GAP = /[\u3400-\u9fff]\s+(?=[，。；]|的锅中|中(?:加|一)|里|步)|(?:把|加入)\s+(?=用|翻炒|和)/;
 
 export function auditCardMechanically(
   card: Card,
@@ -154,9 +156,7 @@ export function auditCardMechanically(
   for (const sec of sections) {
     const covered = article.cards.some((c) =>
       [c.remind, ...c.steps, ...(c.cautions ?? []), ...(c.notices ?? [])].some((f) =>
-        textOf(f.quote)
-          .split(" / ")
-          .some((q) => q.length > 3 && sec.text.includes(q.replace(/\s+/g, ""))),
+        [f.quote].flat().some((q) => normalizeQuote(q).length > 3 && isVerbatimSubstring(q, sec.text)),
       ),
     );
     if (!covered) {
@@ -185,6 +185,16 @@ export function auditCardMechanically(
     const q = f.quote.replace(/\s+/g, "");
     const t = f.text.replace(/\s+/g, "");
     if (!q.length) continue;
+    if (/[①-⑳]/.test(q) && (/^～/.test(t) || REFERENCE_GAP.test(f.text))) {
+      issues.push({
+        cardId: card.id,
+        verdict: "suspect",
+        path: f.path,
+        reason: "卡片疑似删掉了原文的引用编号，检查这句话是否缺少动作对象",
+        quote: f.quote,
+        text: f.text,
+      });
+    }
     if (t.length > q.length * LENGTH_RATIO_LIMIT) {
       issues.push({
         cardId: card.id,

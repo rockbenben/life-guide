@@ -13,6 +13,7 @@ ignore:
 cards:
   - id: brine-with-2-5-percent-salt
     status: reviewed
+    recipe: true
     name: "2.5% 盐水焯卷心菜"
     source:
       anchor: '2.5% 浓盐水：把甜味推到 1.64 倍'
@@ -47,11 +48,12 @@ cards:
         text: '焯完之后不只是甜：说明书引述的研究（京都大学大学院及川研究室分析）显示，谷氨酸、天冬氨酸、维生素 U（抗溃疡素）以及 GABA 这几类与营养和功能相关的成分浓度也会一起升高（京都大学大学院及川研究室分析）。'
         quote: '焯完之后不只是甜：说明书引述的研究（京都大学大学院及川研究室分析）显示，谷氨酸、天冬氨酸、维生素 U（抗溃疡素）以及 GABA 这几类与营养和功能相关的成分浓度也会一起升高（京都大学大学院及川研究室分析）。'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: ef036e8d1fe21e22
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: f6f80d0612ee81d6
   - id: high-heat-short-cooking
     status: reviewed
+    recipe: true
     source:
       anchor: '高温短时：把臭味压到 1/80'
     slot: anytime
@@ -76,11 +78,12 @@ cards:
         quote: '提醒：做过焦香处理的卷心菜冷藏保存可以抑制臭味生成，但仍建议 2～3 天内吃完。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 675d71f047ec5dcd
+      date: 2026-11-25
+      hash: 30ccb3765bdb3548
     name: 卷心菜高温短时压臭味
   - id: blanched-sweet-cabbage
     status: reviewed
+    recipe: true
     source:
       anchor: '四道食谱，两种变体'
     slot: anytime
@@ -113,7 +116,7 @@ cards:
       formula: '2 分钟 × 60 + 1 分钟 × 60 + 30 秒 = 210 秒'
     steps:
       - id: boil-salted-water
-        text: '水 1.5L盐 37.5g（约 2～2.5 大勺）锅中加水加盐，盖上盖子用大火充分煮沸，把盐完全化开。'
+        text: '水 1.5L、盐 37.5g（约 2～2.5 大勺）。锅中加水加盐，盖上盖子用大火充分煮沸，把盐完全化开。'
         quote:
           - '水 1.5L'
           - '盐 37.5g（约 2～2.5 大勺）'
@@ -146,11 +149,12 @@ cards:
         quote: '若水量只有 1L，则用盐 25g（2.5% 盐水为最佳）'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 7ebeb69268da92d5
+      date: 2026-11-25
+      hash: 6a908724ba826dc2
     name: 焯出超甜卷心菜
   - id: sweet-cabbage-salad
     status: reviewed
+    recipe: true
     source:
       anchor: '四道食谱，两种变体'
     # 食谱 —— 原文没给时段。
@@ -185,11 +189,12 @@ cards:
         quote: '换成橄榄油加少许柠檬盐，就是清爽的意式版本。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: c322437908ce716d
+      date: 2026-11-25
+      hash: c8fdc9e8f4adae5b
     name: 拌凉拌甜卷心菜
   - id: cabbage-rolls
     status: reviewed
+    recipe: true
     name: "卷心菜卷"
     source:
       anchor: '四道食谱，两种变体'
@@ -213,11 +218,12 @@ cards:
         text: '甜卷心菜 1/8 颗含盐约 0.4g，而 WHO 建议的标准是每天低于 5g——注意别吃过量。'
         quote: '甜卷心菜 1/8 颗含盐约 0.4g，而 WHO 建议的标准是每天低于 5g——注意别吃过量。'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 37a998794df48fac
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 6a13f534885abe87
   - id: charred-cabbage-broth
     status: reviewed
+    recipe: true
     source:
       anchor: '四道食谱，两种变体'
     # 食谱 —— 原文没给时段。
@@ -271,6 +277,6 @@ cards:
         quote: '怕焦的话自行调整火候或时间。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 09c731e836343d34
+      date: 2026-11-25
+      hash: cd745bcedc38ebca
     name: 烤焦卷心菜煮高汤

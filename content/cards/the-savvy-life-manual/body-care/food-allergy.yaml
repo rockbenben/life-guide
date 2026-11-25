@@ -188,6 +188,7 @@ cards:
 
   - id: egg-milk-wheat-free-madeleine
     status: reviewed
+    recipe: true
     source:
       anchor: "找专科医生，和一份无蛋奶面粉的甜点"
     remind:
@@ -250,8 +251,11 @@ cards:
         text: "A打好后加入米油、砂糖、蜂蜜，充分混合，让油和豆奶乳化"
         quote: "A打好后加入米油、砂糖、蜂蜜，充分混合，让油和豆奶乳化"
       - id: add-dry-mixture
-        text: "向 中一点点加入 B，用打蛋器混合到没有结块"
-        quote: "向 ② 中一点点加入 B，用打蛋器混合到没有结块"
+        text: "将混合好的米粉和泡打粉一点点加入乳化后的豆奶混合物，用打蛋器搅到没有结块。"
+        quote:
+          - 向 ② 中一点点加入 B，用打蛋器混合到没有结块
+          - 米粉和泡打粉过筛，或用打蛋器充分混合
+          - 充分混合，让油和豆奶乳化
       - id: bake-madeleine
         text: "把面糊倒入模具，180℃ 烤 15～17 分钟至表面上色"
         quote: "把面糊倒入模具，180℃ 烤 15～17 分钟至表面上色"
@@ -270,8 +274,8 @@ cards:
         quote: "也可用砂糖 25g 代替，蜂蜜做出的口感更湿润"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-28
-      hash: 7ac3c9c42edecfd4
+      date: 2026-11-25
+      hash: 85fcbb1bd7bfd073
     name: 做无蛋奶面粉的蛋糕
 
   - id: adult-food-allergy-pattern

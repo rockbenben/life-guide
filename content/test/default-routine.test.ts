@@ -74,6 +74,12 @@ describe("R15 默认清单", () => {
     expect(findings.some((f) => f.level === "error" && f.cardId === "a")).toBe(true);
   });
 
+  it("已签字的食谱也不能加入默认清单", () => {
+    const dir = fixture("cards:\n  - { id: recipe }\n");
+    const findings = checkDefaultRoutine(dir, [article([{ ...card("recipe"), recipe: true }])]);
+    expect(findings).toMatchObject([{ rule: "R15", level: "error", cardId: "recipe" }]);
+  });
+
   it("清单文件不在 → 报错", () => {
     const findings = checkDefaultRoutine(fixture(), [article([card("a")])]);
     expect(findings.some((f) => f.level === "error")).toBe(true);

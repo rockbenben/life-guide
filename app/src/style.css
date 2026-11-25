@@ -883,6 +883,20 @@
   font-size: var(--lg-t3);
   line-height: 1.7;
 }
+.lg-points li {
+  padding-left: 1.25em;
+}
+.lg-points li::before {
+  content: "•";
+  display: block;
+  min-width: 0;
+  height: auto;
+  background: none;
+  color: var(--lg-ink-2);
+}
+.lg-read :is(h1, .lg-sec-h h2, .lg-md :is(h2, h3, h4, h5, h6)) {
+  scroll-margin-top: 80px;
+}
 .lg-step-select {
   width: 100%;
   min-height: var(--lg-tap);
@@ -2467,6 +2481,7 @@ details[open] > .lg-fold-sum::after,
     flex-wrap: wrap;
     gap: 2px 8px;
   }
+  .lg-when:empty { display: none; }
   .lg-name-btn { grid-column: 1; }
   .lg-seal { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin: 0; }
   .lg-nav button { padding-inline: 13px; }

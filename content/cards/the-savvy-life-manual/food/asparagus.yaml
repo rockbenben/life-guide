@@ -7,6 +7,7 @@ ignore:
 cards:
   - id: asparagus-cooking-overview
     status: reviewed
+    recipe: true
     name: "保持芦笋脆甜的两种做法"
     source:
       anchor: "芦笋怎么做才脆？焯水 24 秒 + 整根裹油煎"
@@ -46,11 +47,12 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 429e82163201769d
+      date: 2026-11-25
+      hash: 95851a44e715a10a
 
   - id: asparagus-crisp-blanch
     status: reviewed
+    recipe: true
     name: "焯水去硬筋"
     source:
       anchor: "脆嫩的关键：短时间焯水 + 去掉硬筋"
@@ -101,11 +103,12 @@ cards:
         quote: "这段硬化的部分，无论煮多久都不会变软"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 9e11e6aebeaca09e
+      date: 2026-11-25
+      hash: 24b57c9def8d5088
 
   - id: asparagus-snow-sauce
     status: reviewed
+    recipe: true
     source:
       anchor: "两道食谱：淡雪淋与米饭"
     slot: anytime
@@ -178,12 +181,13 @@ cards:
         quote: "将淋酱浇在脆芦笋上"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 70403b288929e18c
+      date: 2026-11-25
+      hash: 2c56fe22096de856
     name: 做芦笋淡雪淋
 
   - id: asparagus-rice-bowl
     status: reviewed
+    recipe: true
     source:
       anchor: "两道食谱：淡雪淋与米饭"
     slot: anytime
@@ -229,12 +233,13 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: a722f67dd586d774
+      date: 2026-11-25
+      hash: 7229f35b25155e44
     name: 做芦笋拌饭
 
   - id: asparagus-whole-oil-sear
     status: reviewed
+    recipe: true
     source:
       anchor: "甜味的来源：根里装满了糖"
     slot: anytime
@@ -292,12 +297,13 @@ cards:
         quote: "全程不要翻动芦笋——这样才能煎出焦香"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 2283c5e98a440a1f
+      date: 2026-11-25
+      hash: 4c479a50525adf1e
     name: 整根裹油煎芦笋
 
   - id: asparagus-hotdog-sandwich
     status: reviewed
+    recipe: true
     source:
       anchor: "甜味的来源：根里装满了糖"
     # 食谱 —— 原文没给时段。
@@ -349,6 +355,6 @@ cards:
         quote: "面包夹入培根、备好的酱和油煎芦笋"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 2d43f234597b5689
+      date: 2026-11-25
+      hash: 615d240083099285
     name: 做芦笋热狗三明治

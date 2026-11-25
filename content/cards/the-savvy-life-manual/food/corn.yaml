@@ -46,6 +46,7 @@ cards:
 
   - id: corn-cob-microwave-quick
     status: reviewed
+    recipe: true
     source:
       anchor: '玉米芯'
     slot: anytime
@@ -96,12 +97,13 @@ cards:
         quote: '煨好的水同样可用来煮面条'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: e4b087182cbdab6a
+      date: 2026-11-25
+      hash: 02b674169d1868a8
     name: 玉米芯微波 8 分钟
 
   - id: corn-pudding
     status: reviewed
+    recipe: true
     source:
       anchor: '食谱'
     slot: anytime
@@ -129,14 +131,15 @@ cards:
         quote: '用玉米擦丝器直接擦下玉米粒'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: e206da1f6a18619d
+      date: 2026-11-25
+      hash: fecf804f974d9c7e
     name: 做玉米布丁
 
   #2026-10-29 合并：corn-cob-golden-water 并进这张卡。
   # 旧 id 记在 formerIds 里 —— 用户的盖章记录、日常清单靠它认领回来。
   - id: golden-water-base
     status: reviewed
+    recipe: true
     name: "煮一锅玉米黄金水"
     source:
       anchor: '食谱'
@@ -196,8 +199,8 @@ cards:
         quote: '这锅汤就是所谓的「黄金水」，可以直接当汤喝，也可以拿来煮意面。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 780c7df0e716c46f
+      date: 2026-11-25
+      hash: 5b81d1750861d05a
     images:
       - https://img.newzone.top/2024-10-16-09-45-51.png?imageMogr2/format/webp
     formerIds:
@@ -205,12 +208,13 @@ cards:
 
   - id: golden-water-onion-pasta
     status: reviewed
+    recipe: true
     name: "黄金水洋葱意面"
     source:
       anchor: '食谱'
     slot: anytime
     remind:
-      text: '玉米 4 根水 2L盐 20g意大利面 160g洋葱 1/4 个蒜 1 片'
+      text: '用玉米、水和盐煮出黄金水，再用黄金水煮意面。'
       quote:
         - 玉米 4 根
         - 水 2L
@@ -261,7 +265,7 @@ cards:
       quote: '用玉米、水和盐煮 35 分钟做出黄金水'
     steps:
       - id: pasta-prepare
-        text: '提前准备：用玉米、水和盐煮 35 分钟做出黄金水，同时把这锅水用来煮意面。'
+        text: '用玉米、水和盐煮 35 分钟做出黄金水，再用黄金水煮意面。'
         quote: '提前准备：用玉米、水和盐煮 35 分钟做出黄金水，同时把这锅水用来煮意面。'
         duration:
           basis: quote
@@ -286,17 +290,18 @@ cards:
         quote: '加回意面和 2 大勺略多的橄榄油（约 40mL），充分搅拌乳化即可。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: bc00ca296a7fea9f
+      date: 2026-11-25
+      hash: 3ea9001afc3df81a
 
   - id: chilled-corn-rice-bowl
     status: reviewed
+    recipe: true
     name: "黄金水玉米饭"
     source:
       anchor: '食谱'
     slot: anytime
     remind:
-      text: '米饭 100g玉米粒 50g黄金水 150mL'
+      text: '用米饭、玉米粒和黄金水做冷饭，最后加盐和橄榄油调味。'
       quote:
         - 米饭 100g
         - 玉米粒 50g
@@ -329,12 +334,13 @@ cards:
         text: '最后加盐和橄榄油调味，酢橘香草可以多放。'
         quote: '最后加盐和橄榄油调味，酢橘香草可以多放。'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 84b0ee13a5f21c08
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: b7dbbb10dc40e31b
 
   - id: corn-dessert
     status: reviewed
+    recipe: true
     name: "做玉米甜点"
     source:
       anchor: '食谱'
@@ -386,8 +392,8 @@ cards:
         quote: '表面加鲜奶油或香草点缀，玉米本身的甜味就足够，不用额外加很多糖。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 627158db098f5a4b
+      date: 2026-11-25
+      hash: dcc4b2ce43fe4cf2
 
   - id: prevent-sweetness-loss
     status: reviewed

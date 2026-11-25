@@ -33,9 +33,8 @@ import {
   mergeWithDefault,
   moveInRoutine,
   removeFromRoutine,
-  starterPack,
 } from "../domain/daily.ts";
-import type { Card } from "../domain/routine.ts";
+import { canJoinRoutine, type Card } from "../domain/routine.ts";
 import { defaultCadenceOf, type Cadence } from "../domain/cadence.ts";
 import {
   markSkipped,
@@ -124,8 +123,12 @@ export function useRoutine({
 
   /** 「放回默认」放哪几张：内容层的默认清单优先，空了才回落到起步包 */
   const restoreIds = useMemo(
-    () => (defaultRoutine.length ? [...defaultRoutine] : starterPack(cards)),
+    () => initialRoutine(undefined, defaultRoutine, cards),
     [defaultRoutine, cards],
+  );
+  const referenceIds = useMemo(
+    () => new Set(cards.filter((card) => !canJoinRoutine(card)).map((card) => card.id)),
+    [cards],
   );
 
   /**
@@ -179,6 +182,7 @@ export function useRoutine({
 
   /** 改清单。任何改动都算「用户动手了」—— 首启那行说明该撤。 */
   async function set(next: string[]): Promise<void> {
+    next = next.filter((id) => !referenceIds.has(id));
     setIds(next);
     await acknowledgeFirstRun();
     await setSetting("myRoutine", next);
@@ -198,7 +202,7 @@ export function useRoutine({
     const next = [...ids];
     let added = 0;
     for (const id of cardIds) {
-      if (next.includes(id)) continue;
+      if (referenceIds.has(id) || next.includes(id)) continue;
       next.push(id);
       added++;
     }

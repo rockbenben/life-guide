@@ -11,6 +11,7 @@ ignore:
 cards:
   - id: garlic-slice-hot-water
     status: reviewed
+    recipe: true
     name: "大蒜切片泡热水"
     source:
       anchor: '大蒜别磨蒜泥？切片泡 90℃ 热水 10 分钟'
@@ -53,10 +54,11 @@ cards:
         quote: '于是切碎（みじん切り）或压泥（すりおろし）这种把细胞破坏得很彻底的刀法，等于亲手把阿利因消灭掉。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 32f115e09d23a86f
+      date: 2026-11-25
+      hash: d9fe221f4bee164f
   - id: garlic-water-by-use
     status: reviewed
+    recipe: true
     source:
       anchor: '蒜水：按用途调两种浓度'
     slot: anytime
@@ -106,11 +108,12 @@ cards:
         quote: '大蒜吃多了会引起腹痛。参考用量是生食约 1 瓣、加热后 2～3 瓣为宜。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: e43090c240083b05
+      date: 2026-11-25
+      hash: 13ae61c5e113c0b2
     name: 蒜水按用途调两种浓度
   - id: garlic-water-vegetable-stir-fry
     status: reviewed
+    recipe: true
     source:
       anchor: '四道蒜水食谱'
     slot: anytime
@@ -123,7 +126,7 @@ cards:
         - '用盐和黑胡椒调味，完成。'
     steps:
       - id: make-vegetable-garlic-water
-        text: '蒜水：蒜片 半瓣、水 50mL、盐 1 撮卷心菜（一口大）150g胡萝卜（短丝）30g五花肉（切 3～4cm 长）50g油 1 大勺、盐・黑胡椒 各少许50mL 沸水倒入耐热容器，放入蒜片和盐 1 撮，静置 5 分钟。'
+        text: '蒜水：蒜片 半瓣、水 50mL、盐 1 撮、卷心菜（一口大）150g、胡萝卜（短丝）30g、五花肉（切 3～4cm 长）50g、油 1 大勺、盐・黑胡椒 各少许。50mL 沸水倒入耐热容器，放入蒜片和盐 1 撮，静置 5 分钟。'
         quote:
           - '蒜水：蒜片 半瓣、水 50mL、盐 1 撮'
           - '卷心菜（一口大）150g'
@@ -144,18 +147,19 @@ cards:
           quote: 平底锅放油，大火烧热，下五花肉炒约 1 分钟。
           approximate: true
       - id: add-vegetables-and-garlic-water
-        text: '加入胡萝卜和卷心菜，倒入第 步的蒜水，炒到水分完全收干。'
+        text: '加入胡萝卜和卷心菜，倒入先前做好的蒜水，炒到水分完全收干。'
         quote: '加入胡萝卜和卷心菜，倒入第 ① 步的蒜水，炒到水分完全收干。'
       - id: season-vegetable-stir-fry
         text: '用盐和黑胡椒调味，完成。'
         quote: '用盐和黑胡椒调味，完成。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: ccc0287d2e93505a
+      date: 2026-11-25
+      hash: c1008f0e975fa262
     name: 做蒜水炒蔬菜
   - id: garlic-omelet
     status: reviewed
+    recipe: true
     source:
       anchor: '四道蒜水食谱'
     slot: anytime
@@ -176,7 +180,7 @@ cards:
           sec: 300
           quote: 100mL 沸水中加入蒜片和盐 2 撮，煮 5 分钟做成蒜水。
       - id: mix-omelet-ingredients
-        text: '鸡蛋 4 个葛粉 2 小勺盐 少许、油 2 小勺碗中放入鸡蛋、葛粉、盐和蒜水（蒜片本身也一起放进去），充分搅匀。'
+        text: '鸡蛋 4 个、葛粉 2 小勺、盐 少许、油 2 小勺。碗中放入鸡蛋、葛粉、盐和蒜水（蒜片本身也一起放进去），充分搅匀。'
         quote:
           - '鸡蛋 4 个'
           - '葛粉 2 小勺'
@@ -190,11 +194,12 @@ cards:
         quote: '吃法：盛在烤过的吐司上，撒黑胡椒和欧芹，就成了蒜部特制的「鸡蛋开放三明治」。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 7c44deed8c052f05
+      date: 2026-11-25
+      hash: ae6cc7c24644d50a
     name: 做蒜水炒蛋
   - id: garlic-tenjin-rice
     status: reviewed
+    recipe: true
     source:
       anchor: '四道蒜水食谱'
     slot: anytime
@@ -222,11 +227,12 @@ cards:
         quote: '组合：盘中盛米饭 → 放上蛋卷 → 浇汁 → 撒小葱。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: fb15af7d0511c747
+      date: 2026-11-25
+      hash: f9284b24a6f9a509
     name: 做蒜水天津饭
   - id: garlic-water-stew
     status: reviewed
+    recipe: true
     source:
       anchor: '四道蒜水食谱'
     slot: anytime
@@ -255,6 +261,6 @@ cards:
         quote: '用浓汤宝（コンソメ）和盐调味，完成。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 9254ad8079a0d333
+      date: 2026-11-25
+      hash: 8f9bb6c8352e98c7
     name: 做蒜水炖汤

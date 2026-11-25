@@ -9,6 +9,7 @@ ignore:
 cards:
   - id: roast-broccoli-florets
     status: reviewed
+    recipe: true
     name: "烤西兰花花球"
     source:
       anchor: '魅力一：烤过之后，房间里会飘起肉香'
@@ -83,11 +84,12 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: c3f9d712959b0c16
+      date: 2026-11-25
+      hash: 3c01ba537ff73fb3
 
   - id: roast-broccoli-stem
     status: reviewed
+    recipe: true
     name: "烤西兰花梗"
     source:
       anchor: '魅力二：扔掉梗太可惜，甜度差 2.5 倍'
@@ -163,11 +165,12 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 1704a0e1609593b2
+      date: 2026-11-25
+      hash: dc790c384894373f
 
   - id: blanch-broccoli-florets
     status: reviewed
+    recipe: true
     name: "烫焯法回鲜"
     source:
       anchor: '魅力三：「烫焯法」把不新鲜的花球救回来'
@@ -233,5 +236,5 @@ cards:
         quote: '但要记住：「烤花球」和「烤梗」两道做法含水量高、不适合水煮，两者要分开用。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 286a3543389fe572
+      date: 2026-11-25
+      hash: 6f9bd5e9fb8fe77c

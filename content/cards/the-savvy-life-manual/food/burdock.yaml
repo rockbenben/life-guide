@@ -34,6 +34,7 @@ cards:
 
   - id: roast-grated-burdock
     status: reviewed
+    recipe: true
     source:
       anchor: '香味的关键：现磨 + 现烤'
     slot: anytime
@@ -62,12 +63,13 @@ cards:
       quote: '原样不动地煎约 1 分半'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 872551423c1757c9
+      date: 2026-11-25
+      hash: 5fcd131e723ee436
     name: 现磨现烤牛蒡泥
 
   - id: burdock-rice
     status: reviewed
+    recipe: true
     source:
       anchor: '四道食谱（可丽饼用上面的烤牛蒡泥）'
     slot: anytime
@@ -95,12 +97,13 @@ cards:
       quote: '盖上盖子蒸约 3 分钟'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: f29fb1d3764b1967
+      date: 2026-11-25
+      hash: f48ab51b1f2008bd
     name: 牛蒡泥拌饭
 
   - id: burdock-beef-pasta
     status: reviewed
+    recipe: true
     source:
       anchor: '四道食谱（可丽饼用上面的烤牛蒡泥）'
     slot: anytime
@@ -112,7 +115,7 @@ cards:
         text: '牛蒡快速冲净泥土磨成泥'
         quote: [ '牛蒡', '快速冲净泥土', '磨成泥' ]
       - id: pasta-brown-beef
-        text: '放入牛绞肉用大火翻炒 3～4 分钟炒到肉出油、表面微微焦黄为止'
+        text: '放入牛绞肉，用大火翻炒 3～4 分钟，直到肉出油、表面微微焦黄。'
         quote: [ '放入牛绞肉用大火翻炒 3～4 分钟', '炒到肉出油、表面微微焦黄', '为止' ]
         duration:
           basis: quote
@@ -140,12 +143,13 @@ cards:
         quote: [ '起锅前淋上橄榄油', '也很出彩' ]
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 349513ef109a8f1a
+      date: 2026-11-25
+      hash: c5a7589815b08abe
     name: 牛蒡牛肉意面
 
   - id: burdock-crepe
     status: reviewed
+    recipe: true
     name: "用牛蒡泥煎可丽饼"
     source:
       anchor: '四道食谱（可丽饼用上面的烤牛蒡泥）'
@@ -181,11 +185,12 @@ cards:
         quote: [ '只要稍微上色', '即可' ]
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: c22b91384935b24a
+      date: 2026-11-25
+      hash: 9c00a058ee5446fd
 
   - id: burdock-chicken-meatballs
     status: reviewed
+    recipe: true
     source:
       anchor: '四道食谱（可丽饼用上面的烤牛蒡泥）'
     slot: anytime
@@ -203,7 +208,7 @@ cards:
         text: '分成 8 等份搓圆'
         quote: [ '分成 8 等份', '搓圆' ]
       - id: meatball-fry
-        text: '薄薄刷油排入锅中大火煎 2 分半翻面后盖上锅盖转中小火再煎 3～4 分钟'
+        text: '薄薄刷油，排入肉丸，大火煎 2 分半。翻面后盖上锅盖，转中小火再煎 3～4 分钟。'
         quote: [ '薄薄刷油', '排入锅中', '大火煎 2 分半', '翻面后盖上锅盖', '转中小火再煎 3～4 分钟' ]
         duration:
           basis: quote
@@ -214,6 +219,6 @@ cards:
         quote: [ '取下锅盖', '（B）', '让酱汁裹遍整颗肉丸' ]
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 1e2d37b48aadc176
+      date: 2026-11-25
+      hash: 777773b975334b64
     name: 牛蒡鸡肉丸

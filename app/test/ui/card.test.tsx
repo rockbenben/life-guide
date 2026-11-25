@@ -160,6 +160,19 @@ describe("疾病知识卡的时间栏", () => {
     const html = view(makeCard({ articleKind: "condition" }), true);
     expect(html).not.toContain("时段");
   });
+
+  it("疾病知识以要点呈现，不提供计时或盖章", () => {
+    const html = view(makeCard({
+      articleKind: "condition",
+      steps: [{ text: "症状持续时咨询医生", duration: { basis: "quote", sec: 120 } }],
+    }), true);
+    expect(html).toMatch(/<ul class="lg-steps lg-points"/);
+    expect(html).toContain("跳到要点");
+    expect(html).toContain("症状持续时咨询医生");
+    expect(html).not.toContain("开始计时");
+    expect(html).not.toContain("lg-step-timer-dock");
+    expect(html).not.toContain("lg-seal");
+  });
 });
 
 describe("印章的可访问名称", () => {

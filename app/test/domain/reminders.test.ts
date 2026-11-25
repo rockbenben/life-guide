@@ -289,6 +289,14 @@ describe("提醒的设置", () => {
 describe("卡片上的提醒", () => {
   const cards = [card("a", { slot: "morning", source: { anchor: "光照建议" } })];
 
+  it("旧清单里的食谱既不参与整段提醒，也不触发已有的卡片通知", () => {
+    const recipe = card("recipe", { recipe: true, name: "做猕猴桃刨冰" });
+    const rule = global({ id: cardReminderId(recipe.id), cardId: recipe.id });
+    const now = new Date(2026, 9, 20, 6, 0);
+    expect(buildSpecs([recipe], [recipe.id], [rule], now)).toEqual([]);
+    expect(reminderSuggestion([recipe], [recipe.id], "morning")).toContain("没有安排动作");
+  });
+
   it("一张卡一条，id 认得出是谁的", () => {
     expect(cardReminderId("a")).toBe("card:a");
   });
@@ -298,6 +306,12 @@ describe("卡片上的提醒", () => {
     expect(defaultTimeForSlot("evening")).toBe("21:00");
     expect(defaultTimeForSlot("anytime")).toBe("09:00");
     expect(defaultTimeForSlot(undefined)).toBe("09:00");
+  });
+
+  it("在晚间清单给早晚都做的卡设提醒时，预填晚间时刻", () => {
+    expect(defaultTimeForSlot(["morning", "evening"], "evening")).toBe("21:00");
+    expect(defaultTimeForSlot(["morning", "daytime"], "evening")).toBe("07:00");
+    expect(defaultTimeForSlot("anytime", "evening")).toBe("09:00");
   });
 
   it("新提醒的默认模式跟着卡的频率走", () => {

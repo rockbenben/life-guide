@@ -11,6 +11,7 @@ ignore:
 cards:
   - id: filter-sauce-chicken
     status: reviewed
+    recipe: true
     source:
       anchor: '粉状香料的最大问题，和「滤镜酱」解法'
     slot: anytime
@@ -50,12 +51,13 @@ cards:
       - { level: info, text: 请注意不要吃过量香料。, quote: '请注意不要吃过量香料。' }
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: abc5cbc891ff1b91
+      date: 2026-11-25
+      hash: f27558e2952e2740
     name: 做滤镜酱鸡腿排
 
   - id: filter-sauce-curry
     status: reviewed
+    recipe: true
     source:
       anchor: '粉状香料的最大问题，和「滤镜酱」解法'
     slot: anytime
@@ -82,8 +84,10 @@ cards:
         text: 锅中倒油，炒鸡肉。
         quote: '锅中倒油，炒鸡肉。'
       - id: simmer-vegetables
-        text: 加入 翻炒后加水，小火煮到蔬菜变软。
-        quote: '加入 ① 翻炒后加水，小火煮到蔬菜变软。'
+        text: 加入切好的胡萝卜、洋葱和土豆翻炒，加水后用小火煮到蔬菜变软。
+        quote:
+          - 加入 ① 翻炒后加水，小火煮到蔬菜变软。
+          - 鸡肉切一口大；胡萝卜去皮乱切；洋葱切 1cm 宽；土豆去皮切一口大。
       - id: add-curry-roux
         text: 加入咖喱块搅匀。
         quote: '加入咖喱块搅匀。'
@@ -91,22 +95,22 @@ cards:
         text: （可选）另取滤镜酱加辣椒调匀。
         quote: '（可选）另取滤镜酱加辣椒调匀。'
       - id: add-extra-sauce
-        text: 如果用了 ，就把它加进 的锅中，再煮 2～3 分钟。
-        quote: '如果用了 ⑤，就把它加进 ④ 的锅中，再煮 2～3 分钟。'
-        duration:
-          basis: quote
-          sec: 180
-          quote: 如果用了 ⑤，就把它加进 ④ 的锅中，再煮 2～3 分钟。
+        text: 如果另调了辣味滤镜酱，把它加进咖喱锅，再煮 2～3 分钟。
+        quote:
+          - 如果用了 ⑤，就把它加进 ④ 的锅中，再煮 2～3 分钟。
+          - （可选）另取滤镜酱加辣椒调匀。
+          - 加入咖喱块搅匀。
     cautions:
       - { level: info, text: 请注意不要吃过量香料。, quote: '请注意不要吃过量香料。' }
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 9d5c23aaeb8db134
+      date: 2026-11-25
+      hash: 11d1ce9fd88959b5
     name: 做甜口咖喱
 
   - id: super-filter-sauce
     status: reviewed
+    recipe: true
     source:
       anchor: '粉状香料的最大问题，和「滤镜酱」解法'
     slot: anytime
@@ -149,12 +153,13 @@ cards:
       - { level: info, text: 请注意不要吃过量香料。, quote: '请注意不要吃过量香料。' }
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: c2072b9d43d934a0
+      date: 2026-11-25
+      hash: cc1104560ce920a3
     name: 做超级滤镜酱
 
   - id: super-filter-sauce-noodles
     status: reviewed
+    recipe: true
     source:
       anchor: '粉状香料的最大问题，和「滤镜酱」解法'
     slot: anytime
@@ -173,7 +178,7 @@ cards:
       - { value: 0.5, unit: 小勺, what: 醋用量, derived: { formula: 1/2 小勺 = 0.5 小勺 }, quote: '醋 1/2 小勺' }
     steps:
       - id: make-super-sauce
-        text: '孜然粉 2 小勺、红椒粉 2 小勺、肉豆蔻粉 2 小勺、水 2 大勺拌到糊状平底锅中倒油和蒜末，小火炒到出香。加入滤镜酱、盐、砂糖。中小火搅拌着炒约 1 分钟。'
+        text: '孜然粉 2 小勺、红椒粉 2 小勺、肉豆蔻粉 2 小勺、水 2 大勺拌到糊状。平底锅中倒油和蒜末，小火炒到出香。加入滤镜酱、盐、砂糖。中小火搅拌着炒约 1 分钟。'
         quote:
           - '孜然粉 2 小勺、红椒粉 2 小勺、肉豆蔻粉 2 小勺、水 2 大勺拌到糊状'
           - '平底锅中倒油和蒜末，小火炒到出香。'
@@ -191,18 +196,21 @@ cards:
         text: 素面煮熟后过冷水，充分沥干后盛入碗中。
         quote: '素面煮熟后过冷水，充分沥干后盛入碗中。'
       - id: mix-noodles
-        text: 加入 和超级滤镜酱、芝麻油、醋，拌匀。
-        quote: '加入 ① 和超级滤镜酱、芝麻油、醋，拌匀。'
+        text: 在素面里加入切好的黄瓜、紫苏和嫩姜，再加超级滤镜酱、芝麻油和醋拌匀。
+        quote:
+          - 加入 ① 和超级滤镜酱、芝麻油、醋，拌匀。
+          - 黄瓜、紫苏切丝，嫩姜切薄片。
     cautions:
       - { level: info, text: 请注意不要吃过量香料。, quote: '请注意不要吃过量香料。' }
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 4c4b21164efe6521
+      date: 2026-11-25
+      hash: 98452ec5db4fecc0
     name: 做滤镜酱拌素面
 
   - id: spice-wine-ginger-pork
     status: reviewed
+    recipe: true
     source:
       anchor: '香料酒：让和食也好吃的捷径'
     slot: anytime
@@ -226,7 +234,7 @@ cards:
       - { value: 2, unit: 小勺, what: 油用量, quote: '油 2 小勺' }
     steps:
       - id: mix-spice-wine
-        text: '孜然粉 少许红椒粉 1/2 小勺肉豆蔻粉 1/2 小勺料理酒（加盐型）150g把香料放进料理酒搅匀。'
+        text: '孜然粉 少许、红椒粉 1/2 小勺、肉豆蔻粉 1/2 小勺、料理酒（加盐型）150g。把香料放进料理酒搅匀。'
         quote:
           - '孜然粉 少许'
           - '红椒粉 1/2 小勺'
@@ -241,7 +249,7 @@ cards:
           sec: 360
           quote: 500W 微波炉加热 6 分钟。
       - id: mix-marinade
-        text: 'A：姜蓉 1 小勺、香料酒 2 小勺、水 4 大勺、酱油 1/2 小勺、砂糖 2g先把 A 混合好。'
+        text: 'A：姜蓉 1 小勺、香料酒 2 小勺、水 4 大勺、酱油 1/2 小勺、砂糖 2g。先把 A 混合好。'
         quote:
           - 'A：姜蓉 1 小勺、香料酒 2 小勺、水 4 大勺、酱油 1/2 小勺、砂糖 2g'
           - '先把 A 混合好。'
@@ -252,8 +260,11 @@ cards:
         text: 平底锅倒油烧热，放入猪肉，中火两面煎。
         quote: '平底锅倒油烧热，放入猪肉，中火两面煎。'
       - id: simmer-pork
-        text: 用厨房纸吸掉油分，加入 ，大火翻炒到肉裹上浓汁。
-        quote: '用厨房纸吸掉油分，加入 ①，大火翻炒到肉裹上浓汁。'
+        text: 用厨房纸吸掉油分，加入混合好的姜蓉调味汁，大火翻炒到肉裹上浓汁。
+        quote:
+          - 用厨房纸吸掉油分，加入 ①，大火翻炒到肉裹上浓汁。
+          - 先把 A 混合好。
+          - 姜蓉 1 小勺
     cautions:
       - { level: stop, text: 微波加热时为防溢出，请不要盖保鲜膜，使用开口较宽的容器。, quote: '微波加热时为防溢出，请不要盖保鲜膜，使用开口较宽的容器。' }
       - { level: info, text: 除了香料的效果，料理酒中的盐分也会生效，使用香料酒时请把咸味调料控制在平时用量的一半左右。, quote: '除了香料的效果，料理酒中的盐分也会生效，使用香料酒时请把咸味调料控制在平时用量的一半左右。' }
@@ -261,12 +272,13 @@ cards:
       - { level: info, text: 请注意不要吃过量香料。, quote: '请注意不要吃过量香料。' }
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 89bfb15bd93179c2
+      date: 2026-11-25
+      hash: 308d0b2cd55ef82b
     name: 做香料酒姜烧猪肉
 
   - id: spice-wine-oden
     status: reviewed
+    recipe: true
     source:
       anchor: '香料酒：让和食也好吃的捷径'
     slot: anytime
@@ -293,7 +305,7 @@ cards:
       - { value: 1, unit: 小勺, what: 油用量, quote: '油 1 小勺' }
     steps:
       - id: mix-spice-wine
-        text: '孜然粉 少许红椒粉 1/2 小勺肉豆蔻粉 1/2 小勺料理酒（加盐型）150g把香料放进料理酒搅匀。'
+        text: '孜然粉 少许、红椒粉 1/2 小勺、肉豆蔻粉 1/2 小勺、料理酒（加盐型）150g。把香料放进料理酒搅匀。'
         quote:
           - '孜然粉 少许'
           - '红椒粉 1/2 小勺'
@@ -330,6 +342,6 @@ cards:
       - { level: info, text: 请注意不要吃过量香料。, quote: '请注意不要吃过量香料。' }
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 75d1c11b3886d56d
+      date: 2026-11-25
+      hash: ea126f58018006b6
     name: 做香料酒关东煮

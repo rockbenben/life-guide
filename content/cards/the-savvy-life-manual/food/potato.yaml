@@ -11,6 +11,7 @@ ignore:
 cards:
   - id: make-sticky-potato-dough
     status: reviewed
+    recipe: true
     name: "磨泥土豆拌油揉成团"
     source:
       anchor: '磨泥土豆「糯糯团」基础配方'
@@ -74,8 +75,8 @@ cards:
           - '晾至温热不烫手后尽早掰成小块，等久了会粘手。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 6a10ba58cdab8591
+      date: 2026-11-25
+      hash: cc432d2e26362fed
   - id: make-resistant-starch-potato
     status: reviewed
     source:
@@ -122,6 +123,7 @@ cards:
     name: 土豆冷藏一晚生抗性淀粉
   - id: mash-potato-for-starch
     status: reviewed
+    recipe: true
     source:
       anchor: '磨泥：释放 8 倍黏性与双倍鲜味'
     slot: anytime
@@ -147,8 +149,8 @@ cards:
         quote: '所以只要把土豆磨成泥，焗烤、猪肉味噌汤、汉堡肉饼、红豆汤（ぜんざい）这些你本来就会做的菜，都能轻松升级。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 2a63a5e38c4819c6
+      date: 2026-11-25
+      hash: 33e886cf35e6081a
     name: 把土豆磨泥增黏提鲜
   - id: potato-calorie-satiety
     status: reviewed
@@ -192,6 +194,7 @@ cards:
     name: 减量期把土豆当主食
   - id: make-tomato-gnocchi
     status: reviewed
+    recipe: true
     source:
       anchor: '七道磨泥土豆食谱'
     # 食谱 —— 原文没给时段。
@@ -244,11 +247,12 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 38f103186013fb7b
+      date: 2026-11-25
+      hash: 949b138f8fd5e43c
     name: 做番茄土豆团
   - id: make-potato-miso-soup
     status: reviewed
+    recipe: true
     source:
       anchor: '七道磨泥土豆食谱'
     # 食谱 —— 原文没给时段。
@@ -283,6 +287,6 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: cf33629c89d895a0
+      date: 2026-11-25
+      hash: dcebe664b60c2494
     name: 做土豆味噌汤

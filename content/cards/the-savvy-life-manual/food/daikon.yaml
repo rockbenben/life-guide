@@ -9,6 +9,7 @@ ignore:
 cards:
   - id: split-sweet-and-spicy-roots
     status: reviewed
+    recipe: true
     name: "萝卜甜根辛根分开"
     source:
       anchor: '白萝卜水塌塌？削 5mm 分两半，晾 2 小时更甜'
@@ -28,11 +29,12 @@ cards:
         quote: '轮切好的萝卜连形成层一起厚厚削掉约 5mm'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-28
-      hash: 39aaf9fc5781396c
+      date: 2026-11-25
+      hash: 9135fdf33ea3fd6f
 
   - id: lightly-dry-radish
     status: reviewed
+    recipe: true
     name: "把切好的萝卜晾干"
     source:
       anchor: '「水塌塌」的解法：把水分拿掉'
@@ -91,11 +93,12 @@ cards:
         quote: '切「微微晾干」专用的萝卜前，记得把手好好洗干净'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 6a80d785d4b0447d
+      date: 2026-11-25
+      hash: 827ee1eefeabcff8
 
   - id: microwave-sweet-root-ham-egg
     status: reviewed
+    recipe: true
     source:
       anchor: '六道萝卜食谱'
     slot: anytime
@@ -145,12 +148,13 @@ cards:
           quote: 盖上一片可融化的芝士，微波炉 600W 加热 30 秒，再放火腿、淋酱汁
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 0dd857d333c8f2c0
+      date: 2026-11-25
+      hash: 3c56de85870d03ef
     name: 微波甘根火腿蛋
 
   - id: fried-spicy-root-chips
     status: reviewed
+    recipe: true
     source:
       anchor: '六道萝卜食谱'
     slot: anytime
@@ -185,12 +189,13 @@ cards:
           - 更简单的版本：切好的大根皮直接放在烧热的平底锅里烤，再按喜好调味，同样能吃到萝卜皮的美味。
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: c44f3cb781719e39
+      date: 2026-11-25
+      hash: 8cb204e22fe0bbd5
     name: 做辣根脆片
 
   - id: dried-radish-namuru
     status: reviewed
+    recipe: true
     source:
       anchor: '六道萝卜食谱'
     slot: anytime
@@ -216,12 +221,13 @@ cards:
         quote: '放久了萝卜会出水，做好后请尽快吃完'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 14a210455e1ec900
+      date: 2026-11-25
+      hash: ced37570b615f371
     name: 做萝卜干拌菜
 
   - id: heat-spicy-root
     status: reviewed
+    recipe: true
     source:
       anchor: '一条萝卜，其实是两种菜'
     slot: anytime
@@ -242,6 +248,6 @@ cards:
         quote: '把辛根加热到 100℃ 以上'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: dda5a4ed0bc65538
+      date: 2026-11-25
+      hash: 2d82575c9de55aa0
     name: 把辛根加热到 100℃

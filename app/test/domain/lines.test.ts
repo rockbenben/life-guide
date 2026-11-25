@@ -284,6 +284,14 @@ describe("名与「做什么」重复时不做两遍", () => {
     expect(cardLines(c).doText).toContain("30 秒");
   });
 
+  it("标题中的 20 不会把做法里的 2 当成重复", () => {
+    const c = card({
+      name: "搅拌后静置 20 分钟",
+      remind: { text: "搅拌 2 分钟后静置 20 分钟", quote: "…" },
+    });
+    expect(cardLines(c).doText).toContain("搅拌 2 分钟");
+  });
+
   it("整行判据：前半句是理由时不能只留下半截话", () => {
     const c = card({
       id: "freeze-before-cooking",

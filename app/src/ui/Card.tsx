@@ -20,11 +20,11 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 
 import type { Card, Mode, ResolvedStep } from "../domain/routine.ts";
-import { filterByMode, skipped } from "../domain/routine.ts";
+import { canJoinRoutine, filterByMode, skipped } from "../domain/routine.ts";
 import { cardLines, doseValueText, NAME_MAX } from "../domain/lines.ts";
 import { matchSegments } from "../domain/segments.ts";
 import type { Segment } from "../domain/segments.ts";
-import { cardSlotLabel } from "../../../schema/slots.ts";
+import { cardSlotLabel, type DaySlot } from "../../../schema/slots.ts";
 import { stepTimings } from "../domain/timer.ts";
 import { tagText } from "../domain/conditions.ts";
 import { NOTICE_LABELS, isConditionCard, plainText, sortNotices, urgentNotices } from "../domain/notices.ts";
@@ -56,6 +56,7 @@ export interface CardProps {
   /** 这张卡的提醒（App 级的设置；绑在卡上的那一条） */
   reminders?: Reminder[];
   onRemindersChange?: ChangeReminders;
+  reminderSlot?: DaySlot;
   /**
    * 屏上显示的名字。
    *
@@ -63,8 +64,8 @@ export interface CardProps {
    * 名字会撞车，父组件会传一个回落过的名字进来（domain/lines.ts 的 displayNames）。
    */
   displayName?: string;
-  /** 跳到这张卡出自的那一篇 */
-  onOpenArticle?: (path: string) => void;
+  /** 跳到这张卡对应的原文小节 */
+  onOpenArticle?: (path: string, anchor?: string) => void;
   /** 那张卡出自哪一篇的篇名 */
   articleTitle?: string;
   /** 今天这一屏的日期，印上写它 */
@@ -165,6 +166,7 @@ export function CardView({
   readOnly,
   reminders,
   onRemindersChange,
+  reminderSlot,
   displayName,
   onOpenArticle,
   articleTitle,
@@ -193,15 +195,18 @@ export function CardView({
   }, []);
   const nameRef = useRef<HTMLButtonElement>(null);
   const stepsRef = useRef<HTMLHeadingElement>(null);
-  const stepListRef = useRef<HTMLOListElement>(null);
+  const stepListRef = useRef<HTMLOListElement | HTMLUListElement>(null);
   const stepTimerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const conditionCard = !card.recipe && isConditionCard(card);
+  const canTrack = canJoinRoutine(card);
   const m = matchSegments(card, userTags);
   // 模式（忙/出差/生病）决定做哪几步；分档（人群）决定换成哪个动作。
   // 两者都要用时，先用分档换掉动作与步骤，再对换后的步骤套模式。
   const baseSteps = m.segment ? (m.segment.steps ?? []) : card.steps;
   const allSteps = filterByMode(baseSteps, card, mode).filter((step) => step.included);
-  const timedIndices = new Set(expanded ? stepTimings(allSteps).map(({ index }) => index) : []);
+  const timedIndices = new Set(expanded && !conditionCard ? stepTimings(allSteps).map(({ index }) => index) : []);
+  const DetailsList = conditionCard ? "ul" : "ol";
   // 长卡分批：实测 23 步那张全展开是 6 屏，读到后面已经忘了前面。
   // 安全信息（stop 禁忌）不受这条影响 —— 它必须在收起态就全在（R11）。
   const longList = allSteps.length > STEP_CHUNK;
@@ -291,21 +296,22 @@ export function CardView({
   const urgent = urgentNotices(notices);
   // 疾病知识不是「今天要做的事」：左边那一栏写「知识」，不写时段 ——
   // 「随时」挂在一条知识上读着像「随时可以做这条知识」。
-  const conditionCard = isConditionCard(card);
-  const slotText = cardSlotLabel(card.slot);
+  const fixedSlot = canTrack && card.slot && card.slot !== "anytime";
+  const slotText = fixedSlot ? cardSlotLabel(card.slot) : "时间自定";
   // 新提醒的默认模式跟着这张卡的频率：周卡别一上来就每天响。
   const reminderDefaults = defaultReminderFor(cadence ?? "daily");
   // 被截断的半句要在展开态读得到（D2）
   const fullRemind = plainText(card.remind?.text ?? "");
-  const truncated = doText.length > 0 && fullRemind.length > lines.doText.length;
+  const fullRemindDiffers = fullRemind.replace(/[。！？]+$/, "") !== doText.replace(/[。！？]+$/, "");
+  const truncated = !!doText && fullRemindDiffers;
   // 收起态那一行与「名」重复、被整行删掉时，原文仍然要在展开态读得到（D2）
-  const showRemind = !segAction && (truncated || (!doText && !!fullRemind));
+  const showRemind = !segAction && !!fullRemind && fullRemindDiffers;
 
   return (
-    <article class="lg-card" data-card-unit={card.id} data-readonly={readOnly ? "true" : undefined}>
+    <article class="lg-card" data-card-unit={card.id} data-readonly={readOnly || !canTrack ? "true" : undefined}>
       <div class="lg-row" data-done={done ? "true" : "false"}>
         <div class="lg-when">
-          {conditionCard ? "知识" : slotText}
+          {card.recipe ? "烹饪参考" : conditionCard ? "知识" : fixedSlot ? slotText : null}
           {/* 今天不做的卡不该再摆一个时长：那读起来像「要做 30 分钟」 */}
           {conditionCard ? null : isSkipped ? (
             <span class="lg-dur" data-state="mode">
@@ -371,7 +377,7 @@ export function CardView({
           ) : null}
         </button>
 
-        {readOnly ? null : (
+        {readOnly || !canTrack ? null : (
           <button
             class="lg-seal"
             data-empty={done ? "false" : "true"}
@@ -406,7 +412,7 @@ export function CardView({
           <div class="lg-guide-nav">
             {!isSkipped && allSteps.length ? (
               <button class="lg-jump" onClick={() => stepsRef.current?.focus()}>
-                跳到步骤
+                {conditionCard ? "跳到要点" : "跳到步骤"}
               </button>
             ) : null}
             <button class="lg-jump" onClick={() => endRef.current?.querySelector<HTMLButtonElement>(".lg-close")?.focus()}>
@@ -477,7 +483,7 @@ export function CardView({
             </div>
           ) : null}
 
-          {!isSkipped ? (
+          {!isSkipped && !conditionCard ? (
             <dl class="lg-kv lg-guide-timing">
               {/* 耗时这一行只在真给得出数的时候才摆；忙档不把原卡时长冒充自己的 */}
               {lines.duration.text || busySteps?.length ? (
@@ -530,13 +536,15 @@ export function CardView({
 
           {!isSkipped && allSteps.length ? (
             <div class="lg-sec lg-step-section">
-              <h3 ref={stepsRef} tabIndex={-1}>怎么做 <span>共 {allSteps.length} 步</span></h3>
+              <h3 ref={stepsRef} tabIndex={-1}>
+                {conditionCard ? "要点" : "怎么做"} <span>共 {allSteps.length} {conditionCard ? "条" : "步"}</span>
+              </h3>
               {/* 分步计时（2026-10-30 加）：这张卡的步骤各自带时长时，
                   按步走 —— 这一步归零就跳下一步，自动接着数。
                   卡级那个「耗时」读数是**整张卡的总时长**，两者不是一回事：
                   血管拉伸那张卡的总时长是 7 分钟（两足各 2 回 + 组间休息），
                   而每个动作本身只保持 30 秒。 */}
-              <div class="lg-step-timer-dock" ref={stepTimerRef}>
+              {timedIndices.size ? <div class="lg-step-timer-dock" ref={stepTimerRef}>
                 <StepTimer
                   key={`${card.id}:${mode}:${m.segment?.id ?? ""}`}
                   steps={allSteps}
@@ -546,8 +554,14 @@ export function CardView({
                   onCompletedStepsChange={onCompletedStepsChange}
                   selection={stepSelection}
                 />
-              </div>
-              <ol class="lg-steps" role="list" ref={stepListRef}>
+              </div> : null}
+              <DetailsList
+                class={conditionCard ? "lg-steps lg-points" : "lg-steps"}
+                role="list"
+                ref={(element: HTMLOListElement | HTMLUListElement | null) => {
+                  stepListRef.current = element;
+                }}
+              >
                 {shownSteps.map((s, i) => (
                   <StepRow
                     key={s.id ?? i}
@@ -558,14 +572,16 @@ export function CardView({
                     onSelect={timedIndices.has(i) ? () => setStepSelection({ index: i }) : undefined}
                   />
                 ))}
-              </ol>
+              </DetailsList>
               {longList && !activePastFold ? (
                 <button
                   class="lg-more"
                   aria-expanded={stepsExpanded}
                   onClick={() => setAllOpen(!allOpen)}
                 >
-                  {allOpen ? `只看前 ${STEP_CHUNK} 步` : `还有 ${allSteps.length - STEP_CHUNK} 步，全展开`}
+                  {allOpen
+                    ? `只看前 ${STEP_CHUNK} ${conditionCard ? "条" : "步"}`
+                    : `还有 ${allSteps.length - STEP_CHUNK} ${conditionCard ? "条" : "步"}，全展开`}
                 </button>
               ) : null}
             </div>
@@ -577,13 +593,13 @@ export function CardView({
           ) : null}
 
           <dl class="lg-kv lg-guide-details">
-            {conditionCard ? null : (
+            {canTrack ? (
               <>
                 <dt>时段</dt>
                 <dd>{slotText}</dd>
               </>
-            )}
-            {!readOnly && cadence && onCadenceChange ? (
+            ) : null}
+            {!readOnly && canTrack && cadence && onCadenceChange ? (
               <>
                 <dt>频率</dt>
                 <dd>
@@ -603,7 +619,7 @@ export function CardView({
               </>
             ) : null}
             {/* 这张卡自己的提醒：什么时候提醒我做这一件 */}
-            {reminders && onRemindersChange ? (
+            {canTrack && reminders && onRemindersChange ? (
               <>
                 <dt>提醒</dt>
                 <dd>
@@ -612,7 +628,7 @@ export function CardView({
                     defaults={{
                       id: cardReminderId(card.id),
                       label: name,
-                      time: defaultTimeForSlot(card.slot),
+                      time: defaultTimeForSlot(card.slot, reminderSlot),
                       cardId: card.id,
                       ...reminderDefaults,
                     }}
@@ -631,7 +647,7 @@ export function CardView({
             ) : null}
             {card.effect ? (
               <>
-                <dt>见效</dt>
+                <dt>原文说明</dt>
                 <dd>
                   {card.effect.text}
                 </dd>
@@ -651,7 +667,10 @@ export function CardView({
               {card.articlePath && onOpenArticle ? (
                 <>
                   出自{" "}
-                  <button class="lg-linkbtn" onClick={() => onOpenArticle(card.articlePath!)}>
+                  <button
+                    class="lg-linkbtn"
+                    onClick={() => onOpenArticle(card.articlePath!, card.source.anchor)}
+                  >
                     〈{articleTitle || card.articleTitle || "那一篇"}〉
                   </button>
                 </>

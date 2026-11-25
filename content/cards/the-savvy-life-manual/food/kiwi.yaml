@@ -128,6 +128,7 @@ cards:
 
   - id: kiwi-hamburger-patty
     status: reviewed
+    recipe: true
     source:
       anchor: '软猕猴桃才做得出来的吃法'
     slot: anytime
@@ -226,12 +227,13 @@ cards:
           - '在烤之前再拌'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: a88bb5bb5832452c
+      date: 2026-11-25
+      hash: 1a0d7a7c4cd16725
     name: 做猕猴桃肉饼
 
   - id: kiwi-tartare-and-sauce
     status: reviewed
+    recipe: true
     source:
       anchor: '软猕猴桃才做得出来的吃法'
     slot: anytime
@@ -283,12 +285,13 @@ cards:
         quote: '没有给出「猕猴桃酱汁」单独的完整配方'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 1929730b257e79f4
+      date: 2026-11-25
+      hash: 6b72d7ff1524827a
     name: 做猕猴桃塔塔酱
 
   - id: kiwi-shaved-ice
     status: reviewed
+    recipe: true
     source:
       anchor: '软猕猴桃才做得出来的吃法'
     slot: anytime
@@ -346,12 +349,12 @@ cards:
           - '的程度就从冷冻室取出，'
           - '剪开袋角挤到容器里'
       - id: thaw-if-too-hard
-        text: '如果袋子在冷冻室里放了超过 1 小时、冻得硬邦邦在室温放约 20 分钟'
+        text: '如果冷冻超过 1 小时、已经冻硬，在室温放约 20 分钟回软。'
         quote:
           - '如果袋子在冷冻室里放了超过 1 小时、冻得硬邦邦'
           - '在室温放约 20 分钟'
       - id: adjust-sweetness-or-freshness
-        text: '想更甜蜂蜜 1 小勺想更清爽柠檬汁 1 小勺'
+        text: '想更甜就加蜂蜜 1 小勺，想更清爽就加柠檬汁 1 小勺。'
         quote:
           - '想更甜'
           - '蜂蜜 1 小勺'
@@ -359,6 +362,6 @@ cards:
           - '柠檬汁 1 小勺'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 49aacd0889288976
+      date: 2026-11-25
+      hash: aa44147237e1b875
     name: 做猕猴桃刨冰

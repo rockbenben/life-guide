@@ -142,6 +142,10 @@
           ],
           "description": "多个明确时段用数组。没有固定时段用 anytime。condition 类卡片不得有。"
         },
+        "recipe": {
+          "const": true,
+          "description": "食谱、配方或具体烹饪做法，只在手册供参考。食材选择和摄入建议不填。"
+        },
         "images": {
           "type": "array",
           "description": "卡片级配图（动作示意图），与步骤图分开",

@@ -13,6 +13,7 @@ content/report.json
 
 # 审阅报告，每次审都会变
 content/audit-report.md
+content/audit-all-report.md
 content/audit-state.json
 content/audit-report.backup.md
 content/audit-state.backup.json

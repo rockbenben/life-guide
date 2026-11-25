@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { CardView } from "./Card.tsx";
 import { useConditions } from "./Conditions.tsx";
-import type { Card } from "../domain/routine.ts";
+import { canJoinRoutine, type Card } from "../domain/routine.ts";
 import type { ManualArticle, ManualIndexEntry } from "../domain/manual.ts";
 import { cardName, displayNames } from "../domain/lines.ts";
 import { isConditionCard } from "../domain/notices.ts";
@@ -169,8 +169,14 @@ export function Manual({
 
   // 每篇文章底下抽了几张卡 —— 列表里直接写出来，就知道哪篇能照着做
   const cardCounts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const a of pieces) m.set(a.path, cardsOfArticle(cards, a.path).filter((c) => !isConditionCard(c)).length);
+    const m = new Map<string, { habits: number; recipes: number }>();
+    for (const a of pieces) {
+      const entries = cardsOfArticle(cards, a.path);
+      m.set(a.path, {
+        habits: entries.filter(canJoinRoutine).length,
+        recipes: entries.filter((c) => c.recipe).length,
+      });
+    }
     return m;
   }, [pieces, cards]);
 
@@ -395,10 +401,13 @@ export function Manual({
                   <span class="lg-art-t">{a.title}</span>
                   <span class="lg-art-m">
                     {categoryOf(a.path) ? <span>{categoryOf(a.path)!.label}</span> : null}
-                    {cardCounts.get(a.path) ? (
+                    {cardCounts.get(a.path)?.habits ? (
                       <span class="lg-badge" data-k="act">
-                        {cardCounts.get(a.path)} 个动作能照着做
+                        {cardCounts.get(a.path)?.habits} 个动作能照着做
                       </span>
+                    ) : null}
+                    {cardCounts.get(a.path)?.recipes ? (
+                      <span class="lg-badge">有食谱与做法</span>
                     ) : null}
                     {a.kind === "condition" ? (
                       <span class="lg-badge" data-k="cond">疾病知识</span>
@@ -449,6 +458,7 @@ export function ArticleView({
 }: ArticleViewProps) {
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
   const [bulkNote, setBulkNote] = useState("");
+  const articleRef = useRef<HTMLDivElement>(null);
   /** 这一次批量加入的卡：撤销只退回这一批，不碰用户原有的日常 */
   const [bulkAdded, setBulkAdded] = useState<string[]>([]);
 
@@ -460,17 +470,22 @@ export function ArticleView({
     setBulkAdded([]);
   }, [article.path]);
 
+  function jumpToSource(heading?: string) {
+    const nodes = Array.from(articleRef.current?.querySelectorAll<HTMLElement>(
+      "h1, .lg-sec-h h2, .lg-md :is(h2, h3, h4, h5, h6)",
+    ) ?? []);
+    const hit = nodes.find((node) => node.textContent?.trim() === heading)
+      ?? (heading ? nodes.find((node) => node.textContent?.includes(heading)) : undefined)
+      ?? nodes[0];
+    if (!hit) return;
+    hit.tabIndex = -1;
+    hit.focus({ preventScroll: true });
+    hit.scrollIntoView({ block: "start" });
+  }
+
   useEffect(() => {
     if (!anchor) return;
-    const raf = requestAnimationFrame(() => {
-      const nodes = Array.from(
-        document.querySelectorAll<HTMLElement>(".lg-read h2, .lg-read h3"),
-      );
-      const hit =
-        nodes.find((n) => n.textContent?.trim() === anchor) ??
-        nodes.find((n) => n.textContent?.includes(anchor));
-      hit?.scrollIntoView({ block: "start" });
-    });
+    const raf = requestAnimationFrame(() => jumpToSource(anchor));
     return () => cancelAnimationFrame(raf);
   }, [article.path, anchor]);
   /**
@@ -482,21 +497,41 @@ export function ArticleView({
   let secNo = 0;
   const numbered = sections.map((s) => ({ s, no: s.heading ? ++secNo : 0 }));
   const articleCards = cardsOfArticle(cards, article.path);
-  const conditionCards = articleCards.filter(isConditionCard);
+  const recipeCards = articleCards.filter((c) => c.recipe);
+  const conditionCards = articleCards.filter((c) => !c.recipe && isConditionCard(c));
   // 疾病类文章（以及挂着疾病卡的文章）页首必须挂提示：
   // 手册里写的是知识，不是治疗方案，照着改饮食改用药是要出事的。
   const isCondition = article.kind === "condition" || conditionCards.length > 0;
-  const practiceCards = articleCards.filter((c) => !isConditionCard(c));
+  const practiceCards = articleCards.filter(canJoinRoutine);
   const bulkIds = practiceCards
     .filter((c) => !routineIds?.includes(c.id))
     .map((c) => c.id);
   // 屏上叫什么：一个小节拆出多张卡时名字会撞车，回落到这张卡在做什么
   const names = useMemo(() => displayNames(cards), [cards]);
 
+  const readCard = (c: Card) => (
+    <CardView
+      key={c.id}
+      card={c}
+      mode="normal"
+      userTags={userTags}
+      done={false}
+      streakDays={0}
+      expanded={expandedCard === c.id}
+      onExpand={() => setExpandedCard(expandedCard === c.id ? null : c.id)}
+      onToggle={() => {}}
+      readOnly
+      displayName={names.get(c.id)}
+      articleTitle={article.title}
+      onOpenArticle={(_, heading) => jumpToSource(heading)}
+    />
+  );
+
   return (
     <main class="lg-shell">
       <div
         class="lg-read"
+        ref={articleRef}
         onClick={(e) => {
           const a = (e.target as HTMLElement).closest("a[data-article]");
           if (!a) return;
@@ -568,21 +603,7 @@ export function ArticleView({
               // data-card-unit：这一张卡的范围连着下面那颗「放进日常」——
               // 点它不算「点了别处」，否则正看着卡却被收起来。
               <div key={c.id} data-card-unit={c.id}>
-                <CardView
-                  card={c}
-                  mode="normal"
-                  userTags={userTags}
-                  done={false}
-                  streakDays={0}
-                  expanded={expandedCard === c.id}
-                  onExpand={() =>
-                    setExpandedCard(expandedCard === c.id ? null : c.id)
-                  }
-                  onToggle={() => {}}
-                  readOnly
-                  displayName={names.get(c.id)}
-                  articleTitle={article.title}
-                />
+                {readCard(c)}
                 {/* 手册是「找到能做的事」的地方 —— 找到之后得能放进去，
                     否则这一页是个只读的死胡同（发现那边一天只轮到 3 张）。 */}
                 {onAddToRoutine ? (
@@ -604,27 +625,17 @@ export function ArticleView({
           </div>
         ) : null}
 
+        {recipeCards.length ? (
+          <section class="lg-log lg-actions" aria-label="烹饪参考">
+            <h2>食谱与做法</h2>
+            {recipeCards.map(readCard)}
+          </section>
+        ) : null}
+
         {conditionCards.length ? (
           <div class="lg-log lg-actions" style="margin-top:18px">
             <h2 class="lg-sr-only">疾病知识卡片</h2>
-            {conditionCards.map((c) => (
-              <CardView
-                key={c.id}
-                card={c}
-                mode="normal"
-                userTags={userTags}
-                done={false}
-                streakDays={0}
-                expanded={expandedCard === c.id}
-                onExpand={() =>
-                  setExpandedCard(expandedCard === c.id ? null : c.id)
-                }
-                onToggle={() => {}}
-                readOnly
-                displayName={names.get(c.id)}
-                articleTitle={article.title}
-              />
-            ))}
+            {conditionCards.map(readCard)}
           </div>
         ) : null}
 

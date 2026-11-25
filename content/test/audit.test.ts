@@ -83,6 +83,27 @@ describe("auditCardMechanically", () => {
     expect(issues.some((i) => i.path === "cautions")).toBe(false);
   });
 
+  it("禁忌的多段引文与原文按 R1 的口径匹配", () => {
+    const original = parseMarkdown("## 哪些人不要做\n\n**倒沸水会烫伤**，水温和水量按图示。");
+    const card = cardOf({
+      cautions: [{
+        level: "stop",
+        text: "倒沸水会烫伤，水温和水量按图示。",
+        quote: ["**倒沸水会烫伤**", "水温和水量按图示"],
+      }],
+    });
+    expect(auditCardMechanically(card, articleOf([card]), original)).toEqual([]);
+  });
+
+  it("提示因删去引用编号而缺少对象的步骤", () => {
+    const card = cardOf({
+      steps: [{ id: "pour", text: "浇上 ，撒上葱花。", quote: "浇上 ②，撒上葱花。" }],
+    });
+    expect(auditCardMechanically(card, articleOf([card]), source)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: "steps.pour.text" })]),
+    );
+  });
+
   it("两张卡讲同一件事 → 标为重复（只标一次）", () => {
     const a = cardOf({ id: "a", remind: { text: "每天踮脚 50 次", quote: "每天 50 次" } });
     const b = cardOf({ id: "b", remind: { text: "每天踮脚 50 次", quote: "每天 50 次" } });

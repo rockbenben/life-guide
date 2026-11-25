@@ -37,36 +37,36 @@ const MARK: Record<Verdict, string> = {
 };
 
 const VERDICT_NAME: Record<Verdict, string> = {
-  suspect: "意思不对，必须改",
-  narrow: "意思没错，引文没覆盖全（换引文即可）",
-  duplicate: "与另一张卡重复（该合并）",
-  ok: "没问题",
+  suspect: "需要核对",
+  narrow: "引文可能覆盖不全",
+  duplicate: "可能与另一张卡重复",
+  ok: "未触发检查",
 };
 
 function line(issue: Issue): string {
   const where = issue.path ? ` \`${issue.path}\`` : "";
-  const out = [`  - ${MARK[issue.verdict]}${where} ${issue.reason}`];
+  const out = [`- ${MARK[issue.verdict]}${where} ${issue.reason}`];
   // 卡片写的与引文写的并排放出来：不这样，审阅的人还得自己去开卡片文件才能判断。
   if (issue.text || issue.quote) {
     const quote = Array.isArray(issue.quote) ? issue.quote.join(" / ") : issue.quote;
-    if (quote) out.push(`      引文：${quote}`);
-    if (issue.text) out.push(`      卡片：${issue.text}`);
+    if (quote) out.push(`  - 引文：${quote.replace(/\s*\r?\n\s*/g, " ")}`);
+    if (issue.text) out.push(`  - 卡片：${issue.text.replace(/\s*\r?\n\s*/g, " ")}`);
   }
   return out.join("\n");
 }
 
-export function renderReport(result: AuditResult, generatedAt: string): string {
+export function renderReport(result: AuditResult, generatedAt: string, allCards = false): string {
   const out: string[] = [];
-  out.push("# 审阅报告");
+  out.push(allCards ? "# 全量卡片机械复查" : "# 审阅报告");
   out.push("");
   out.push(`生成时间：${generatedAt}`);
   out.push("");
   out.push(
-    `共 ${result.stats.cards} 张卡 · 没发现问题 ${result.stats.ok} 张 · 意思不对 ${result.stats.suspect} 张 · 引文没覆盖全 ${result.stats.narrow} 张 · 重复 ${result.stats.duplicate} 张`,
+    `共 ${result.stats.cards} 张卡 · 未触发检查 ${result.stats.ok} 张 · 需要核对 ${result.stats.suspect} 张 · 引文可能覆盖不全 ${result.stats.narrow} 张 · 疑似重复 ${result.stats.duplicate} 张`,
   );
   out.push("");
   out.push(
-    "「存疑」是工具的提示，不是判决 —— 机器查不出语义改写，只能把可疑的地方挑出来给你看。",
+    "报告标出需要对照原文核对的线索。",
   );
   out.push("");
   out.push("| 标记 | 意思 |");
@@ -75,7 +75,11 @@ export function renderReport(result: AuditResult, generatedAt: string): string {
     out.push(`| ${MARK[v]} | ${VERDICT_NAME[v]} |`);
   }
   out.push("");
-  out.push("逐条看完、确认没问题后签字：`npm run content:review -- <cardId> --by <名字>`");
+  if (allCards) {
+    out.push("本报告包含已发布卡片和草稿，仅用于定位复查线索。");
+  } else {
+    out.push("逐条看完、确认没问题后签字：`npm run content:review -- <cardId> --by <名字>`");
+  }
   out.push("");
 
   for (const article of result.articles) {
@@ -84,12 +88,14 @@ export function renderReport(result: AuditResult, generatedAt: string): string {
     out.push(`## ${article.article}`);
     out.push("");
     if (!suspect.length) {
-      out.push(`✅ ${clean.length} 张卡都没发现问题。`);
+      out.push(`✅ ${clean.length} 张卡未触发检查。`);
+      if (allCards) out.push(`卡片：${clean.map((c) => c.cardId).join("、")}`);
       out.push("");
       continue;
     }
     for (const card of suspect) {
       out.push(`### ${card.cardId}`);
+      out.push("");
       // 意思不对的排前面：那是必须改的，引文没覆盖全的是换引文的事
       const order: Record<string, number> = { suspect: 0, narrow: 1, duplicate: 2 };
       const sorted = [...card.issues].sort(
@@ -99,7 +105,7 @@ export function renderReport(result: AuditResult, generatedAt: string): string {
       out.push("");
     }
     if (clean.length) {
-      out.push(`（另有 ${clean.length} 张卡没发现问题：${clean.map((c) => c.cardId).join("、")}）`);
+      out.push(`（另有 ${clean.length} 张卡未触发检查：${clean.map((c) => c.cardId).join("、")}）`);
       out.push("");
     }
   }

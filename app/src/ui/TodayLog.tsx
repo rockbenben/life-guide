@@ -19,6 +19,8 @@ import type { Card, Mode } from "../domain/routine.ts";
 import { describeReminder, type ChangeReminders, type Reminder } from "../domain/reminders.ts";
 import type { Cadence } from "../domain/cadence.ts";
 import type { HabitFormState } from "./TodaySidebar.tsx";
+import type { Slot } from "../domain/day.ts";
+import { isDaySlot } from "../../../schema/slots.ts";
 
 /** 默认铺几张；其余收在「还有 N 件」里。 */
 export const LOG_CHUNK = 12;
@@ -32,6 +34,7 @@ export interface TodayLogProps {
   tags: string[];
   events: DoneEvent[];
   today: string;
+  slot?: Slot;
   expanded: string | null;
   onExpand: (cardId: string | null) => void;
   onToggle: (card: Card) => void;
@@ -39,7 +42,7 @@ export interface TodayLogProps {
 
   reminders?: Reminder[];
   onRemindersChange?: ChangeReminders;
-  onOpenArticle?: (path: string) => void;
+  onOpenArticle?: (path: string, anchor?: string) => void;
 
   /** 自定义习惯：页脚那两颗键（改 / 删掉） */
   onEditHabit: (form: HabitFormState) => void;
@@ -117,6 +120,7 @@ export function TodayLog({
   tags,
   events,
   today,
+  slot,
   expanded,
   onExpand,
   onToggle,
@@ -170,6 +174,7 @@ export function TodayLog({
               reminders={reminders}
               onRemindersChange={onRemindersChange}
               onOpenArticle={onOpenArticle}
+              reminderSlot={isDaySlot(slot) ? slot : undefined}
               dayOfMonth={dayOfMonth}
               cadence={cadenceOf(c.id)}
               onCadenceChange={(value) => onCadenceChange(c.id, value)}

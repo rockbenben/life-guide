@@ -253,6 +253,27 @@ describe("文章页", () => {
     );
     expect(html.match(/睑缘清洗/g)?.length).toBe(1);
   });
+
+  it("食谱在手册可读，整篇加入和单张加入只覆盖可养成的习惯", () => {
+    const article = makeArticle();
+    const html = render(
+      <ArticleView
+        article={article}
+        cards={[
+          makeCard({ id: "a", articlePath: article.path, name: "每天吃猕猴桃" }),
+          makeCard({ id: "b", articlePath: article.path, name: "挑扁一点的猕猴桃" }),
+          makeCard({ id: "c", articlePath: article.path, name: "做猕猴桃刨冰", recipe: true }),
+        ]}
+        onBack={() => {}}
+        onAddToRoutine={() => {}}
+        onAddManyToRoutine={() => {}}
+      />,
+    );
+    expect(html).toContain("把这一篇的 2 个动作一起放进日常");
+    expect(html).toContain("食谱与做法");
+    expect(html).toContain("做猕猴桃刨冰");
+    expect(html.match(/>放进日常<\/button>/g)).toHaveLength(2);
+  });
 });
 
 describe("疾病类", () => {

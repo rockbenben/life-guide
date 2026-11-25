@@ -75,7 +75,7 @@ export interface TodayProps {
   /** 授权后立刻重排提醒 */
   onRefreshSchedule?: () => void;
   /** 跳到某篇文章（卡片展开态里的「出自」） */
-  onOpenArticle?: (path: string) => void;
+  onOpenArticle?: (path: string, anchor?: string) => void;
   /** 每个模式各自有没有卡带版本 */
   modeVariants?: ModeVariants;
   /** 数据里有没有按人群分档的卡 —— 有的话条件那一栏要提一句 */
@@ -798,6 +798,7 @@ export function Today({
           </div>
         ) : (
           <TodayLog
+            slot={slot}
             cards={visibleMine}
             names={names}
             mode={mode}

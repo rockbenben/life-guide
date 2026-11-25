@@ -419,6 +419,19 @@ describe("首启的默认清单", () => {
     expect(initialRoutine(["z"], routine, cards)).toEqual(["z"]);
   });
 
+  it("食谱从旧清单、起步包和发现里过滤，食材建议仍可用", () => {
+    const pool = [
+      makeCard("ingredient", { name: "挑扁一点的猕猴桃" }),
+      makeCard("recipe", { recipe: true, name: "做猕猴桃刨冰" }),
+    ];
+    const saved = ["recipe", "ingredient"];
+    expect(initialRoutine(saved, routine, pool)).toEqual(["ingredient"]);
+    expect(initialRoutine(["recipe"], routine, pool)).toEqual([]);
+    expect(starterPack(pool)).toEqual(["ingredient"]);
+    expect(dailyCandidates(pool, []).map((c) => c.id)).toEqual(["ingredient"]);
+    expect(todaysCards(pool, saved, "morning").map((c) => c.id)).toEqual(["ingredient"]);
+  });
+
   it("默认清单为空（内容层没给）→ 回落起步包", () => {
     expect(initialRoutine(undefined, [], cards)).toEqual(starterPack(cards));
   });

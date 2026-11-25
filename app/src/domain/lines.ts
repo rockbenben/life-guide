@@ -132,10 +132,11 @@ export function doLine(
     .map((s) => s.trim())
     .filter(Boolean);
   const shownFlat = flat(shown);
+  const shownNumbers = new Set(numbersOf(shown));
   const knownFlat = flat(known);
   const kept = clauses.filter((cl) => {
     const nums = numbersOf(flat(cl));
-    if (!nums.length || !nums.every((n) => shownFlat.includes(n))) return true;
+    if (!nums.length || !nums.every((n) => shownNumbers.has(n))) return true;
     // 数字都在名/时长里说过了，但这个子句还有别的新内容 —— 整段丢掉会把
     // 「太阳、颧髎、颊车、翳风」里的「太阳」一起吃掉。只有数字和「约」这类
     // 修饰词时才算重复；剩下两个以上新字才保留。
@@ -226,7 +227,8 @@ function redundantWithName(text: string, name: string): boolean {
   const n = flat(name);
   if (!n) return false;
   // 名里没有的新数字是信息
-  if (numbersOf(flat(text)).some((x) => !n.includes(x))) return false;
+  const nameNumbers = new Set(numbersOf(name));
+  if (numbersOf(text).some((x) => !nameNumbers.has(x))) return false;
   // 程度词不同 = 强度不同，不是重复
   if (hasDegreeWord(text, name)) return false;
   return novelRatio(text, name) <= NOVEL_RATIO;
@@ -328,7 +330,7 @@ export function shownTextOf(
     dur.state === "unknown" || dur.state === "suspicious"
       ? ""
       : dur.text.replace(/^推算 /, "");
-  return flat(name) + flat(durText) + doses.map((d) => flat(String(d.value))).join("");
+  return [flat(name), flat(durText), ...doses.map((d) => String(d.value))].join(" ");
 }
 
 /** 一张卡的收起态三行。 */

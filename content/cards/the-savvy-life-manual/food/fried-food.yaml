@@ -11,6 +11,7 @@ ignore:
 cards:
   - id: mix-oil-into-batter
     status: reviewed
+    recipe: true
     name: "面衣先拌油"
     source:
       anchor: '先拌油：让面衣少吸水的唯一开关'
@@ -31,12 +32,13 @@ cards:
         text: '先把油拌进面粉，油就像给面粉裹了一层防水膜，把水挡在外面'
         quote: '先把油拌进面粉，油就像给面粉裹了一层防水膜，把水挡在外面'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 74f87d0930d57779
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 23d160e42aa65992
 
   - id: overnight-dry-ingredients
     status: reviewed
+    recipe: true
     source:
       anchor: '抑制油花飞溅：食材要"过夜风干"'
     slot: evening
@@ -84,12 +86,13 @@ cards:
         quote: '另外带加湿功能的冰箱可能没有效果，使用前请确认冰箱说明书。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: ccd923c6d02fcb77
+      date: 2026-11-25
+      hash: bf5dbb3072b16882
     name: 食材过夜风干再下锅
 
   - id: tempura-recipe
     status: reviewed
+    recipe: true
     source:
       anchor: '三份食谱'
     slot: anytime
@@ -137,8 +140,8 @@ cards:
         quote: '比平时稍微多炸一会儿（时间略长一点），正是保持酥脆的要点。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 7916ffed4d30bd32
+      date: 2026-11-25
+      hash: a39fe667813ec618
     name: 炸物薄裹面衣再下锅
     variants:
       busy:
@@ -149,6 +152,7 @@ cards:
 
   - id: fried-chicken-recipe
     status: reviewed
+    recipe: true
     source:
       anchor: '三份食谱'
     slot: anytime
@@ -213,12 +217,13 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 50de92bb27c7bb34
+      date: 2026-11-25
+      hash: 012559976b21b7e9
     name: 做薄裹面衣炸鸡
 
   - id: onion-rings-recipe
     status: reviewed
+    recipe: true
     source:
       anchor: '三份食谱'
     slot: anytime
@@ -280,12 +285,13 @@ cards:
           approximate: true
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 068f4b3115e2b180
+      date: 2026-11-25
+      hash: 50c84b29122e59d3
     name: 做洋葱圈
 
   - id: crispy-potatoes
     status: reviewed
+    recipe: true
     source:
       anchor: '附：酥脆土豆'
     slot: anytime
@@ -345,6 +351,6 @@ cards:
         quote: '加热过程中粘在一起的土豆，要随时分开。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 2991060f93695527
+      date: 2026-11-25
+      hash: b1c25e25a30f8021
     name: 做外酥土豆

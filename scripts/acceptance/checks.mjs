@@ -705,7 +705,7 @@ export async function checkHttpSyncCache({ browser, baseURL }) {
     await server.fill(relay);
     await page.getByLabel(/^写入令牌/).fill(token);
     await page.getByLabel(/^同步口令/).fill("仅供浏览器验收的同步口令");
-    const sync = page.getByRole("button", { name: "立即同步" });
+    const sync = page.getByRole("main").getByRole("button", { name: "立即同步", exact: true });
     await sync.click();
     await page.getByText("同步完成：两台设备的数据已经一样。", { exact: true }).waitFor();
     await sync.click();
@@ -1096,20 +1096,22 @@ export async function checkReminderLifecycle({ browser, baseURL }) {
       details.push("周期撤销：历史事件保留，完成标记降级，卡片回到今天（新盖章再撤销也保留 3 条）");
     }
 
-    // 批量加入撤销：只撤回本次加入的卡
+    // 实测混有食谱的文章：批量加入只收习惯，撤销只退回这一次的加入。
     const byPath = new Map();
     for (const c of bundle.cards) {
-      if (c.articleKind === "condition") continue;
       const p = String(c.articlePath ?? "").replace(/^the-savvy-life-manual\//, "");
       if (!p) continue;
       if (!byPath.has(p)) byPath.set(p, []);
       byPath.get(p).push(c);
     }
-    const top = [...byPath.entries()].sort((x, y) => y[1].length - x[1].length)[0];
+    const canAdd = (c) => !c.recipe && c.articleKind !== "condition" && !defaults.includes(c.id);
+    const top = [...byPath.entries()].find(([, cards]) =>
+      cards.some((c) => c.recipe) && cards.filter(canAdd).length >= 2,
+    );
     const topArticle = bundle.articles.find((a) => a.path === top?.[0]);
-    const newIds = top ? top[1].filter((c) => !defaults.includes(c.id)) : [];
-    if (!top || !topArticle || newIds.length < 2) {
-      fail("找不到至少两张新动作的文章，无法测批量撤销");
+    const newIds = top?.[1].filter(canAdd).map((c) => c.id) ?? [];
+    if (!top || !topArticle) {
+      fail("找不到同时含食谱和至少两张新习惯的文章");
     } else {
       await seed(defaults, CARD_REMINDER_BASES);
       const before = await readSettings(page, ["myRoutine"]);
@@ -1119,6 +1121,11 @@ export async function checkReminderLifecycle({ browser, baseURL }) {
       const art = page.locator(".lg-art").filter({ hasText: topArticle.title }).first();
       await art.waitFor({ timeout: 15000 });
       await art.click();
+      const recipes = page.getByRole("region", { name: "烹饪参考" });
+      await recipes.waitFor();
+      if (await recipes.getByRole("button", { name: "放进日常" }).count()) {
+        fail("食谱仍显示放进日常入口");
+      }
       const bulk = page.getByRole("button", { name: new RegExp(`把这一篇的 ${newIds.length} 个动作一起放进日常`) });
       await bulk.waitFor({ timeout: 15000 });
       await bulk.click();
@@ -1126,8 +1133,9 @@ export async function checkReminderLifecycle({ browser, baseURL }) {
       await note.waitFor({ timeout: 5000 });
       await page.waitForTimeout(250); // setSetting 是异步的，别在写库前读
       const afterBulk = await readSettings(page, ["myRoutine"]);
-      if (afterBulk.myRoutine.length !== before.myRoutine.length + newIds.length) {
-        fail("批量加入没有加满文章里的动作");
+      if (afterBulk.myRoutine.length !== before.myRoutine.length + newIds.length ||
+          !newIds.every((id) => afterBulk.myRoutine.includes(id))) {
+        fail("批量加入的清单与实际可加入的习惯不符");
       }
       await note.getByRole("button", { name: "撤销" }).click();
       await page.waitForTimeout(250);

@@ -23,7 +23,10 @@ cards:
         - '蛋白质克数'
         - '卡片下方标注对应分量'
     dose:
-      - { value: 3, unit: g, what: '白米饭对应分量的蛋白质', quote: [ '3g' ] }
+      - value: 3
+        unit: g
+        what: '白米饭对应分量的蛋白质'
+        quote: '比如白米饭一张卡是 3g 蛋白质，150g 分量（一碗）。'
     steps:
       - id: read-star-number
         text: '每张卡左上角星形里的数字蛋白质克数'
@@ -32,7 +35,7 @@ cards:
         text: '卡片下方标注对应分量'
         quote: [ '卡片下方标注对应分量' ]
       - id: use-white-rice-example
-        text: '比如白米饭一张卡是3g蛋白质150g分量（一碗）'
+        text: '例如白米饭一张卡对应一碗（150g），含蛋白质 3g。'
         quote: [ '比如白米饭一张卡是', '3g', '蛋白质', '150g', '分量（一碗）' ]
 
   - id: plan-three-color-meal

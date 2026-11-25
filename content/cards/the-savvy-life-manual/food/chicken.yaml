@@ -11,6 +11,7 @@ ignore:
 cards:
   - id: milk-soak-chicken
     status: reviewed
+    recipe: true
     source:
       anchor: '牛奶浸泡法：1 分钟'
     slot: anytime
@@ -86,12 +87,13 @@ cards:
           - '与其他食材和器具分开，注意防范食中毒。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 4a8b5c02356fe9b5
+      date: 2026-11-25
+      hash: 2215d1755f7c34db
     name: 牛奶抓揉鸡胸肉 1 分钟
 
   - id: juicy-fried-chicken
     status: reviewed
+    recipe: true
     source:
       anchor: '五道菜'
     slot: anytime
@@ -162,12 +164,13 @@ cards:
           - '与其他食材和器具分开，注意防范食中毒。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 89f085fec339af9c
+      date: 2026-11-25
+      hash: bb561770071c9616
     name: 做牛奶炸鸡
 
   - id: microwave-chicken-salad
     status: reviewed
+    recipe: true
     source:
       anchor: '五道菜'
     slot: anytime
@@ -249,12 +252,13 @@ cards:
           - '与其他食材和器具分开，注意防范食中毒。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 43a4bd79383956c6
+      date: 2026-11-25
+      hash: 1ad8e3b9d6189e28
     name: 做微波鸡胸沙拉
 
   - id: grilled-chicken-skewers
     status: reviewed
+    recipe: true
     source:
       anchor: '五道菜'
     slot: anytime
@@ -287,7 +291,7 @@ cards:
       formula: '计时工序合计：1 分钟抓揉 + 3 分钟煎 + 2 分钟翻面煎 + 3 分钟微波 + 2 分钟复热 = 11 分钟（660 秒）'
     steps:
       - id: mix-skewer-sauce
-        text: 'A水2 大勺酱油1.5 大勺味醂1 大勺砂糖1 小勺玉米淀粉1/2 小勺'
+        text: '烤串酱汁（A 组）：水 2 大勺、酱油 1.5 大勺、味醂 1 大勺、砂糖 1 小勺、玉米淀粉 1/2 小勺。'
         quote:
           - 'A'
           - '水'
@@ -360,12 +364,13 @@ cards:
           - '与其他食材和器具分开，注意防范食中毒。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 04c162d883d6a790
+      date: 2026-11-25
+      hash: 3be112d9bb6765ee
     name: 做烤鸡肉串
 
   - id: korean-grilled-chicken
     status: reviewed
+    recipe: true
     source:
       anchor: '五道菜'
     slot: anytime
@@ -411,7 +416,7 @@ cards:
           sec: 60
           quote: 双手抓揉 1 分钟
       - id: mix-korean-marinade
-        text: 'A番茄酱1 大勺中浓酱油1 大勺砂糖2 小勺咖喱粉2 小勺蒜蓉1 小勺橄榄油适量水2 大勺加入拌匀，再揉匀'
+        text: '将番茄酱 1 大勺、中浓酱油 1 大勺、砂糖 2 小勺、咖喱粉 2 小勺、蒜蓉 1 小勺、适量橄榄油和水 2 大勺混匀，加入鸡肉拌匀，再揉匀。'
         quote:
           - A
           - 番茄酱
@@ -466,12 +471,13 @@ cards:
           - '与其他食材和器具分开，注意防范食中毒。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: d6b8b058ae953b14
+      date: 2026-11-25
+      hash: 78bd545879179f49
     name: 做韩式煎鸡
 
   - id: chicken-broth-soup
     status: reviewed
+    recipe: true
     source:
       anchor: '五道菜'
     slot: anytime
@@ -572,6 +578,6 @@ cards:
           - '与其他食材和器具分开，注意防范食中毒。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: e44567df69e344c2
+      date: 2026-11-25
+      hash: 21fc5efd501168f0
     name: 做鸡胸汤

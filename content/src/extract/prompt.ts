@@ -49,6 +49,7 @@ const SYSTEM_LINES = [
   "      # 「早晚各一次」用 [morning, evening]；只有事件条件（如饭后、通勤）或没有固定时段用 anytime。",
   "      # 食谱、吃法、量法这类卡多半是 anytime：什么时候做由人定。",
   "      # 填错了 App 会在错的时候段推荐它，所以不确定就填 anytime。",
+  "    recipe: true       # 仅食谱、配方和具体烹饪做法填写；食材挑选、摄入与搭配建议不填",
   "    images: [图片 URL 原文]        # 卡片级配图，可选",
   "    remind:",
   "      text: 今天做什么",

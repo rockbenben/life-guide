@@ -9,6 +9,7 @@ ignore:
 cards:
   - id: heat-to-peak-before-cooking
     status: reviewed
+    recipe: true
     source:
       anchor: '蔬菜：整只蒸去苦，斜切加盐才入味'
     slot: anytime
@@ -27,11 +28,12 @@ cards:
         quote: '在此之上，再补两刀——斜切和提前调味。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: caac60e343e5ada1
+      date: 2026-11-25
+      hash: e99d7ffd04d6817e
     name: 下锅前把温度冲最高
   - id: steam-whole-vegetables
     status: reviewed
+    recipe: true
     name: "蔬菜整只蒸"
     source:
       anchor: '技法一：整只蒸（まるごと蒸し）'
@@ -73,11 +75,12 @@ cards:
         text: '这个技巧只对「会生成异硫氰酸酯的羽衣甘蓝同类」有效。'
         quote: '这个技巧只对「会生成异硫氰酸酯的羽衣甘蓝同类」有效。'
     review:
-      by: benson
-      date: 2026-10-22
-      hash: c088e0599f667902
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: c0a2756f9192ea1d
   - id: keep-bitterness-slow-heat
     status: reviewed
+    recipe: true
     source:
       anchor: '反向用法：这次故意留苦'
     slot: anytime
@@ -98,11 +101,12 @@ cards:
         quote: '从较低温度慢慢加温，让生成异硫氰酸酯的黑芥子酶不容易被抑制（失活），苦味就能留住。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 9dd5ee5910483199
+      date: 2026-11-25
+      hash: a3fd841dd9e56539
     name: 故意留苦：慢慢加温
   - id: diagonal-cut-vegetables
     status: reviewed
+    recipe: true
     name: "蔬菜斜切留大断面"
     source:
       anchor: '技法二：斜切（そぎ切り）'
@@ -121,11 +125,12 @@ cards:
         text: '就算不做斜切，也尽量切出更大的断面，这是味道的关键。'
         quote: '就算不做斜切，也尽量切出更大的断面，这是味道的关键。'
     review:
-      by: benson
-      date: 2026-10-22
-      hash: d448ecc3a9f531f3
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 8b8c4eacefef7dce
   - id: season-before-cooking
     status: reviewed
+    recipe: true
     source:
       anchor: '技法三：调味要在下锅之前'
     slot: anytime
@@ -149,6 +154,6 @@ cards:
         quote: '盐分一旦接触蔬菜，渗透压会让水分从蔬菜里跑出来；与此同时，盐等调味成分会从浓度高的外侧进入蔬菜内部，味道因此更容易渗透均匀。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 38ec60b31ce82d1c
+      date: 2026-11-25
+      hash: cd4044ce327d5426
     name: 下锅前先腌好味
