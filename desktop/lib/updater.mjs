@@ -24,6 +24,7 @@ import { app, Notification, ipcMain } from "electron";
 import { createRequire } from "node:module";
 
 import { initialUpdateStatus, reduceUpdate, friendlyUpdateError, updateSupportFor } from "./update-events.mjs";
+import { retargetLinuxLoginItem } from "./linux-login-item.mjs";
 
 /**
  * electron-updater 是 CommonJS 包，而 autoUpdater 是用 defineProperty 定义的 getter ——
@@ -87,6 +88,15 @@ export function installUpdateBridge({ onStatus, isTrusted = () => false }) {
   if (support.ok) {
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
+    if (process.platform === "linux") {
+      autoUpdater.on("appimage-filename-updated", (destination) => {
+        try {
+          retargetLinuxLoginItem(destination);
+        } catch (error) {
+          console.warn("更新后无法同步开机自启路径", error);
+        }
+      });
+    }
 
     autoUpdater.on("checking-for-update", () => push({ type: "checking" }));
     autoUpdater.on("update-available", (info) => {

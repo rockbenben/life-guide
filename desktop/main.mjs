@@ -26,6 +26,7 @@ import { setupTray } from "./lib/tray.mjs";
 import { buildMenu } from "./lib/menu.mjs";
 import { createStore } from "./lib/store.mjs";
 import { createWindowStateKeeper } from "./lib/window-state.mjs";
+import { linuxLoginItem } from "./lib/linux-login-item.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -254,28 +255,34 @@ app.whenReady().then(() => {
     }
   }
 
-  // 开机自启（仅打包后的 Windows / macOS 支持原生 LoginItemSettings）
-  const canAutoStart =
-    app.isPackaged && (process.platform === "win32" || process.platform === "darwin");
+  const linuxAutoStart = app.isPackaged && process.platform === "linux" ? linuxLoginItem() : null;
+  const canAutoStart = Boolean(linuxAutoStart)
+    || (app.isPackaged && (process.platform === "win32" || process.platform === "darwin"));
+  const readAutoStart = () => ({
+    supported: true,
+    enabled: linuxAutoStart ? linuxAutoStart.read() : Boolean(app.getLoginItemSettings({ args: ["--hidden"] }).openAtLogin),
+  });
   ipcMain.handle("life-guide:autostart-get", (event) => {
     if (!isTrustedSender(event, devServer) || !canAutoStart) {
       return { supported: false, enabled: false };
     }
-    const s = app.getLoginItemSettings({ args: ["--hidden"] });
-    return { supported: true, enabled: Boolean(s.openAtLogin) };
+    return readAutoStart();
   });
   ipcMain.handle("life-guide:autostart-set", (event, enabled) => {
     if (!isTrustedSender(event, devServer) || !canAutoStart) {
       return { supported: false, enabled: false };
     }
-    const on = Boolean(enabled);
-    app.setLoginItemSettings({
-      openAtLogin: on,
-      openAsHidden: on,
-      args: on ? ["--hidden"] : [],
-    });
-    const s = app.getLoginItemSettings({ args: ["--hidden"] });
-    return { supported: true, enabled: Boolean(s.openAtLogin) };
+    if (linuxAutoStart) {
+      linuxAutoStart.write(Boolean(enabled));
+    } else {
+      const on = Boolean(enabled);
+      app.setLoginItemSettings({
+        openAtLogin: on,
+        openAsHidden: on,
+        args: on ? ["--hidden"] : [],
+      });
+    }
+    return readAutoStart();
   });
   ipcMain.on("life-guide:tray-summary", (event, summary) => {
     if (!isTrustedSender(event, devServer)) return;

@@ -47,8 +47,8 @@
     },
     {
       "rule": "updater-linux-unverified",
-      "reason": "Linux 的 AppImage 自动更新已接上（electron-updater 的 AppImage 更新器，清单 latest-linux.yml / latest-linux-arm64.yml 一直在发；deb / rpm 装的没有 APPIMAGE，硬跑会把应用装到别处，所以那两种仍写「请手动换新包」）。接上了但**还没有在一台 Linux 机器上实测过 N→N+1** —— 这条是验证缺口，不是 house style 差距。",
-      "revisitWhen": "有一台 Linux 机器能实测 N→N+1 时（不晚于 2026-12-31）"
+      "reason": "Linux x64 AppImage 已在隔离 XFCE 会话用本地更新源走通 N→N+1，升级后保留数据和登录项。GitHub 公开更新源及 Linux ARM64 的安装升级仍待验收。DEB/RPM 使用手动更新。",
+      "revisitWhen": "有相邻的两版完整公开产物且可在 x64 和 ARM64 Linux 上验收时"
     },
     {
       "rule": "release-approval-gate",

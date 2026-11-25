@@ -955,9 +955,15 @@ export function Settings({
                 type="checkbox"
                 checked={autoStart.enabled}
                 onChange={async (e) => {
-                  const want = (e.target as HTMLInputElement).checked;
+                  const input = e.target as HTMLInputElement;
+                  const want = input.checked;
                   const res = await setAutoStart(want);
-                  setAutoStartState(res);
+                  if (res.supported) setAutoStartState(res);
+                  input.checked = res.supported ? res.enabled : autoStart.enabled;
+                  if (!res.supported || res.enabled !== want) {
+                    showNotice("开机自启设置未生效，请检查系统登录项设置或权限。");
+                    return;
+                  }
                   showNotice(
                     res.enabled
                       ? "已开启开机自启（开机后静默缩在托盘，不弹窗打扰）。"
