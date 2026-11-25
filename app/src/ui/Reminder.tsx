@@ -7,7 +7,7 @@
  *
  * 提醒存的是一条设置（IndexedDB 的 settings 表），平台怎么响是 notify.ts 的事。
  */
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import {
   MODE_LABELS,
@@ -20,8 +20,71 @@ import {
 } from "../domain/reminders.ts";
 import { dayOf, nextDay } from "../domain/day.ts";
 import { status, type NotifyPermission } from "../platform/notify.ts";
+import { RadioOptions } from "./RadioOptions.tsx";
 
 const MODES: ReminderMode[] = ["daily", "weekly", "interval", "once"];
+const MODE_OPTIONS = MODES.map((value) => ({ value, label: MODE_LABELS[value] }));
+const MAX_INTERVAL_DAYS = 60;
+
+function intervalMax(value: string, savedDays?: number): number {
+  // 已保存的长间隔可以继续用，输入新间隔时按当前范围校验。
+  return savedDays !== undefined && value === String(savedDays)
+    ? Math.max(MAX_INTERVAL_DAYS, savedDays)
+    : MAX_INTERVAL_DAYS;
+}
+
+function validIntervalDays(value: string, savedDays?: number): boolean {
+  const days = Number(value);
+  return Number.isInteger(days) && days >= 1 && days <= intervalMax(value, savedDays);
+}
+
+function IntervalDaysInput({
+  value, savedDays, onInput, onCommit,
+}: {
+  value: string;
+  savedDays?: number;
+  onInput: (value: string) => void;
+  onCommit?: (value: number) => void;
+}) {
+  const errorId = useId();
+  const [invalid, setInvalid] = useState(false);
+
+  return (
+    <>
+      <label class="lg-remrow2">
+        <span>每隔</span>
+        <input
+          type="number"
+          name="everyDays"
+          required
+          min="1"
+          max={intervalMax(value, savedDays)}
+          step="1"
+          value={value}
+          aria-label="每隔几天"
+          aria-invalid={invalid ? "true" : undefined}
+          aria-describedby={invalid ? errorId : undefined}
+          onInput={({ currentTarget }) => {
+            const input = currentTarget.value;
+            if (validIntervalDays(input, savedDays)) setInvalid(false);
+            onInput(input);
+          }}
+          onInvalid={() => setInvalid(true)}
+          onBlur={({ currentTarget }) => {
+            if (!onCommit) return;
+            if (currentTarget.validity.valid && validIntervalDays(currentTarget.value, savedDays)) {
+              if (currentTarget.valueAsNumber !== savedDays) onCommit(currentTarget.valueAsNumber);
+            } else {
+              setInvalid(true);
+            }
+          }}
+        />
+        <span>天</span>
+      </label>
+      {invalid ? <p id={errorId} class="lg-hint" role="status">请输入 1 到 60 之间的整数。</p> : null}
+    </>
+  );
+}
 
 /** 逻辑上的明天（一次性的默认）。04:00 前仍算前一天。 */
 function tomorrow(): string {
@@ -85,10 +148,15 @@ export function ReminderEditor({
   const [days, setDays] = useState<number[]>(
     reminder?.days ?? defaults.days ?? [1, 2, 3, 4, 5],
   );
-  const [everyDays, setEveryDays] = useState(reminder?.everyDays ?? defaults.everyDays ?? 2);
+  const [everyDays, setEveryDays] = useState(String(reminder?.everyDays ?? defaults.everyDays ?? 2));
   const [date, setDate] = useState(reminder?.date ?? defaults.date ?? tomorrow());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useLayoutEffect(() => {
+    formRef.current?.querySelector<HTMLInputElement>("input[type=radio]:checked")?.focus();
+  }, []);
 
   /** 正在编辑的这条 —— 存盘与「下次提醒」读的是同一份，不会各说各话 */
   const draft: Reminder = {
@@ -101,11 +169,12 @@ export function ReminderEditor({
     time,
     slot: reminder?.slot,
     days: mode === "weekly" ? days : undefined,
-    everyDays: mode === "interval" ? everyDays : undefined,
+    everyDays: mode === "interval" ? Number(everyDays) : undefined,
     date: mode === "once" || mode === "interval" ? date : undefined,
     on: true,
   };
-  const nextText = nextOccurrenceText(draft);
+  const validInterval = mode !== "interval" || validIntervalDays(everyDays, reminder?.everyDays);
+  const nextText = validInterval ? nextOccurrenceText(draft) : null;
 
   async function commit(change: () => void | Promise<void>) {
     setSaving(true);
@@ -120,26 +189,29 @@ export function ReminderEditor({
   }
 
   return (
-    <div class="lg-remedit">
-      <div class="lg-remedit-modes" role="radiogroup" aria-label="提醒方式">
-        {MODES.map((m) => (
-          <button
-            key={m}
-            class="lg-chip"
-            role="radio"
-            aria-checked={mode === m}
-            data-on={mode === m ? "true" : undefined}
-            onClick={() => setMode(m)}
-          >
-            {MODE_LABELS[m]}
-          </button>
-        ))}
-      </div>
+    <form
+      class="lg-remedit"
+      aria-label="编辑卡片提醒"
+      ref={formRef}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!saving && validInterval) void commit(() => onSave(draft));
+      }}
+    >
+      <RadioOptions
+        label="提醒方式"
+        className="lg-remedit-modes"
+        optionClass="lg-chip"
+        options={MODE_OPTIONS}
+        selected={mode}
+        onSelect={setMode}
+      />
 
       <label class="lg-remrow2">
         <span>几点提醒</span>
         <input
           type="time"
+          name="time"
           value={time}
           aria-label="提醒时刻"
           // 清空时刻框 ≠ 不要这条提醒。
@@ -158,6 +230,7 @@ export function ReminderEditor({
           {WEEKDAY_LABELS.map((w, i) => (
             <button
               key={w}
+              type="button"
               class="lg-chip"
               data-on={days.includes(i) ? "true" : undefined}
               aria-pressed={days.includes(i)}
@@ -174,24 +247,12 @@ export function ReminderEditor({
 
       {mode === "interval" ? (
         <>
-          <label class="lg-remrow2">
-            <span>每隔</span>
-            <input
-              type="number"
-              min="1"
-              max="60"
-              value={everyDays}
-              aria-label="每隔几天"
-              onInput={(e) =>
-                setEveryDays(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))
-              }
-            />
-            <span>天</span>
-          </label>
+          <IntervalDaysInput value={everyDays} savedDays={reminder?.everyDays} onInput={setEveryDays} />
           <label class="lg-remrow2">
             <span>从哪天开始</span>
             <input
               type="date"
+              name="startDate"
               value={date}
               aria-label="从哪天开始"
               onInput={(e) => setDate((e.target as HTMLInputElement).value)}
@@ -205,6 +266,7 @@ export function ReminderEditor({
           <span>哪一天</span>
           <input
             type="date"
+            name="date"
             value={date}
             aria-label="哪一天"
             onInput={(e) => setDate((e.target as HTMLInputElement).value)}
@@ -214,28 +276,28 @@ export function ReminderEditor({
 
       {nextText ? (
         <p class="lg-next">下次提醒：{nextText}</p>
-      ) : (
+      ) : validInterval ? (
         <p class="lg-hint">
           这个提醒排不出下一次，不会响 —— 换个时间/日期，或至少选一天。
         </p>
-      )}
+      ) : null}
 
       <div class="lg-btn-row">
-        <button class="lg-btn" disabled={saving} onClick={() => void commit(() => onSave(draft))}>
+        <button type="submit" class="lg-btn" disabled={saving}>
           保存
         </button>
         {reminder ? (
-          <button class="lg-btn lg-btn-ghost" disabled={saving} onClick={() => void commit(onDelete)}>
+          <button type="button" class="lg-btn lg-btn-ghost" disabled={saving} onClick={() => void commit(onDelete)}>
             删掉
           </button>
         ) : null}
-        <button class="lg-btn lg-btn-ghost" disabled={saving} onClick={onClose}>
+        <button type="button" class="lg-btn lg-btn-ghost" disabled={saving} onClick={onClose}>
           取消
         </button>
       </div>
       {saveError ? <p class="lg-hint" role="alert">提醒保存失败，请重试。</p> : null}
       {unsavedHint ? <p class="lg-hint">{unsavedHint}</p> : null}
-    </div>
+    </form>
   );
 }
 
@@ -266,6 +328,15 @@ export function ReminderRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [permission, setPermission] = useState<NotifyPermission | null>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!editing && wasEditing.current && document.activeElement === document.body) {
+      editButton.current?.focus({ preventScroll: true });
+    }
+    wasEditing.current = editing;
+  }, [editing]);
 
   // 没允许通知时，提醒照样能存下来，但到点不会响 —— 在卡片上就说清楚，
   // 而不是让用户自己去设置页发现。桌面/手机端通常是 granted，不会多出这一行。
@@ -304,7 +375,7 @@ export function ReminderRow({
         <span class="lg-remval">
           {reminder ? (reminder.on ? describeReminder(reminder) : "已关闭") : "还没设"}
         </span>
-        <button class="lg-linkbtn lg-rembtn" onClick={() => setEditing(true)}>
+        <button ref={editButton} class="lg-linkbtn lg-rembtn" onClick={() => setEditing(true)}>
           {reminder ? "改" : "设提醒"}
         </button>
       </div>
@@ -326,32 +397,24 @@ export function ReminderModePicker({
   onChange: (mode: ReminderMode, extra: Partial<Reminder>) => void;
 }) {
   const days = reminder.days ?? [1, 2, 3, 4, 5];
+  const savedDays = reminder.everyDays ?? 2;
+  const [intervalInput, setIntervalInput] = useState(String(savedDays));
+  useEffect(() => setIntervalInput(String(savedDays)), [savedDays, reminder.mode]);
   const nextText = nextOccurrenceText(reminder);
   return (
     <div class="lg-rempicker">
-      <div class="lg-remedit-modes" role="radiogroup" aria-label={`${reminder.label}提醒方式`}>
-        {MODES.map((m) => (
-          <button
-            key={m}
-            class="lg-chip"
-            role="radio"
-            aria-checked={reminder.mode === m}
-            data-on={reminder.mode === m ? "true" : undefined}
-            onClick={() =>
-              onChange(m, {
-                days: m === "weekly" ? days : undefined,
-                everyDays: m === "interval" ? (reminder.everyDays ?? 2) : undefined,
-                date:
-                  m === "once" || m === "interval"
-                    ? (reminder.date ?? tomorrow())
-                    : undefined,
-              })
-            }
-          >
-            {MODE_LABELS[m]}
-          </button>
-        ))}
-      </div>
+      <RadioOptions
+        label={`${reminder.label}提醒方式`}
+        className="lg-remedit-modes"
+        optionClass="lg-chip"
+        options={MODE_OPTIONS}
+        selected={reminder.mode}
+        onSelect={(mode) => onChange(mode, {
+          days: mode === "weekly" ? days : undefined,
+          everyDays: mode === "interval" ? savedDays : undefined,
+          date: mode === "once" || mode === "interval" ? (reminder.date ?? tomorrow()) : undefined,
+        })}
+      />
 
       {reminder.mode === "weekly" ? (
         <div class="lg-remdays" role="group" aria-label="周几">
@@ -375,22 +438,12 @@ export function ReminderModePicker({
       ) : null}
 
       {reminder.mode === "interval" ? (
-        <label class="lg-remrow2">
-          <span>每隔</span>
-          <input
-            type="number"
-            min="1"
-            max="60"
-            value={reminder.everyDays ?? 2}
-            aria-label="每隔几天"
-            onInput={(e) =>
-              onChange("interval", {
-                everyDays: Math.max(1, Number((e.target as HTMLInputElement).value) || 1),
-              })
-            }
-          />
-          <span>天</span>
-        </label>
+        <IntervalDaysInput
+          value={intervalInput}
+          savedDays={savedDays}
+          onInput={setIntervalInput}
+          onCommit={(everyDays) => onChange("interval", { everyDays })}
+        />
       ) : null}
 
       {reminder.mode === "once" ? (

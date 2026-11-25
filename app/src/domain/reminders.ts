@@ -22,6 +22,7 @@ import type { Cadence } from "./cadence.ts";
 import { dayOf, localDate } from "./day.ts";
 import { cardName, displayNames } from "./lines.ts";
 import { firstCardSlot, matchesCardSlot, type CardSlot, type DaySlot } from "../../../schema/slots.ts";
+import { sortedCopy } from "./array.ts";
 
 export type ReminderMode = "daily" | "weekly" | "interval" | "once";
 
@@ -76,6 +77,11 @@ export const MODE_LABELS: Record<ReminderMode, string> = {
 };
 
 export const WEEKDAY_LABELS = ["日", "一", "二", "三", "四", "五", "六"];
+
+/** 显示与排程都按整天计算，旧数据中的小数沿用原排程的取整规则。 */
+export function intervalDayCount(value?: number): number {
+  return Math.max(1, Math.round(value ?? 1));
+}
 
 /** 默认的两条整段提醒（与日历导出的那两条一致）。 */
 export const DEFAULT_REMINDERS: Reminder[] = [
@@ -195,7 +201,7 @@ export function nextOccurrence(reminder: Reminder, from: Date): Date | null {
 
   // interval：锚点日期 + 每隔 N 天
   if (reminder.date === "") return null;
-  const step = Math.max(1, Math.round(reminder.everyDays ?? 1));
+  const step = intervalDayCount(reminder.everyDays);
   const anchor = reminder.date ? new Date(`${reminder.date}T00:00:00`) : new Date(from.getTime());
   if (Number.isNaN(anchor.getTime())) return null;
   const d = atTime(anchor, reminder.time);
@@ -307,14 +313,14 @@ function friendlyDate(date: string): string {
 export function describeReminder(reminder: Reminder, now: Date = new Date()): string {
   if (reminder.mode === "daily") return `每天 ${reminder.time}`;
   if (reminder.mode === "weekly") {
-    const days = (reminder.days ?? []).slice().sort();
+    const days = sortedCopy(reminder.days ?? []);
     // 一天都没选：这条提醒排不出时刻（nextOccurrence 返回 null），但开关是开的 ——
     // 界面上得说清楚它不会响，不然用户以为提醒正常。
     if (!days.length) return `每周 ${reminder.time}（没选哪天，不会响）`;
     return `每周${days.map((d) => WEEKDAY_LABELS[d]).join("、")} ${reminder.time}`;
   }
   if (reminder.mode === "interval") {
-    return `每隔 ${Math.max(1, reminder.everyDays ?? 1)} 天 ${reminder.time}`;
+    return `每隔 ${intervalDayCount(reminder.everyDays)} 天 ${reminder.time}`;
   }
   // 「就一次」却没选日期，或者选的时刻已经过去：排不出时刻（nextOccurrence 返回 null），
   // 但开关是开的 —— 界面上得说出来，否则用户以为提醒正常。
@@ -363,7 +369,7 @@ export function sanitizeReminders(saved: unknown): Reminder[] {
         ? raw.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
         : undefined,
       everyDays: Number.isFinite(raw.everyDays)
-        ? Math.max(1, Math.round(raw.everyDays!))
+        ? intervalDayCount(raw.everyDays)
         : undefined,
       date: typeof raw.date === "string" ? raw.date : undefined,
       on: raw.on !== false,

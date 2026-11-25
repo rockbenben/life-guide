@@ -8,7 +8,7 @@ import { UiIcon } from "./UiIcon.tsx";
  * 排法按「找得到」来：先按快照的四个目录分成四类，再叠搜索；
  * 每篇标出「N 个动作能照着做」—— 这一页不只是读，还要能跳回能做的东西。
  */
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { CardView } from "./Card.tsx";
 import { useConditions } from "./Conditions.tsx";
@@ -99,6 +99,10 @@ export function Manual({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const searchRef = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const openerPath = useRef<string | null>(null);
+  const openerButton = useRef<HTMLButtonElement>(null);
+  const previousPath = useRef<string | null>(null);
 
   useEffect(() => {
     if (!searchFocusTick) return;
@@ -147,11 +151,7 @@ export function Manual({
   const awaitingBody =
     !fullLoaded && (manualState === "loading" || manualState === "idle");
   const open = path ? findArticle(articles, path) : null;
-  const openIndex = path
-    ? (index ?? articles).find(
-        (a) => a.path === path || path.endsWith("/" + a.path),
-      )
-    : null;
+  const openIndex = path ? findArticle(index ?? articles, path) : null;
 
   // 打开文章 / 搜正文才要全文 —— 列目录不花这 800 KB。
   useEffect(() => {
@@ -161,11 +161,17 @@ export function Manual({
     if (query.trim() && !fullLoaded) onNeedManual?.();
   }, [query, fullLoaded, onNeedManual]);
 
-  // 打开文章要回到顶部：列表可能已经滚到很下面，直接换内容的话
-  // 用户会落在文章中段，看不到标题和那条「不是治疗方案」的提示。
-  useEffect(() => {
-    if (path) window.scrollTo(0, 0);
-  }, [path]);
+  useLayoutEffect(() => {
+    const returningToList = previousPath.current && !path;
+    previousPath.current = path;
+    if (returningToList) {
+      (openerButton.current ?? headingRef.current)?.focus();
+      openerPath.current = null;
+    } else if (path && !open) {
+      window.scrollTo(0, 0);
+      headingRef.current?.focus({ preventScroll: true });
+    }
+  }, [path, open, loading]);
 
   // 每篇文章底下抽了几张卡 —— 列表里直接写出来，就知道哪篇能照着做
   const cardCounts = useMemo(() => {
@@ -193,7 +199,7 @@ export function Manual({
   if (loading) {
     return (
       <main class="lg-shell">
-        <h1 class="lg-h1">手册</h1>
+        <h1 class="lg-h1" ref={headingRef} tabIndex={-1}>手册</h1>
         <p class="lg-do">加载中…</p>
       </main>
     );
@@ -215,7 +221,7 @@ export function Manual({
             </svg>
             {hasArticleHistory ? "上一篇" : "手册"}
           </button>
-          <h1 class="lg-h1">{openIndex?.title ?? "手册"}</h1>
+          <h1 class="lg-h1" ref={headingRef} tabIndex={-1}>{openIndex?.title ?? "手册"}</h1>
           {error ? (
             <>
               <p class="lg-alert-error">这一篇没加载出来。</p>
@@ -243,7 +249,7 @@ export function Manual({
   if (!pieces.length && (manualState === "loading" || manualState === "idle")) {
     return (
       <main class="lg-shell">
-        <h1 class="lg-h1">手册</h1>
+        <h1 class="lg-h1" ref={headingRef} tabIndex={-1}>手册</h1>
         <p class="lg-do">加载中…</p>
       </main>
     );
@@ -253,7 +259,7 @@ export function Manual({
   if (error && !pieces.length) {
     return (
       <main class="lg-shell">
-        <h1 class="lg-h1">手册</h1>
+        <h1 class="lg-h1" ref={headingRef} tabIndex={-1}>手册</h1>
         <p class="lg-alert-error">手册没加载出来。</p>
         <p class="lg-pool">可能是网络断了。点「重试」再试一次。</p>
         {onRetry ? (
@@ -290,7 +296,7 @@ export function Manual({
   return (
     <main class="lg-shell">
       <div class="lg-topbar">
-        <h1 class="lg-h1">手册</h1>
+        <h1 class="lg-h1" ref={headingRef} tabIndex={-1}>手册</h1>
         <span class="lg-dateline tabular">
           {searchSummary(query, category, pieces.length, found.length)}
         </span>
@@ -397,7 +403,14 @@ export function Manual({
           <ul class="lg-arts">
             {found.map((a) => (
               <li key={a.path}>
-                <button class="lg-art" onClick={() => onPath(a.path)}>
+                <button
+                  class="lg-art"
+                  ref={openerPath.current === a.path ? openerButton : undefined}
+                  onClick={() => {
+                    openerPath.current = a.path;
+                    onPath(a.path);
+                  }}
+                >
                   <span class="lg-art-t">{a.title}</span>
                   <span class="lg-art-m">
                     {categoryOf(a.path) ? <span>{categoryOf(a.path)!.label}</span> : null}
@@ -484,8 +497,14 @@ export function ArticleView({
   }
 
   useEffect(() => {
-    if (!anchor) return;
-    const raf = requestAnimationFrame(() => jumpToSource(anchor));
+    const raf = requestAnimationFrame(() => {
+      if (anchor) {
+        jumpToSource(anchor);
+      } else {
+        window.scrollTo(0, 0);
+        articleRef.current?.querySelector("h1")?.focus({ preventScroll: true });
+      }
+    });
     return () => cancelAnimationFrame(raf);
   }, [article.path, anchor]);
   /**
@@ -550,7 +569,7 @@ export function ArticleView({
           </svg>
           {hasPrevious ? "上一篇" : "手册"}
         </button>
-        <h1 class="lg-h1">{article.title}</h1>
+        <h1 class="lg-h1" tabIndex={-1}>{article.title}</h1>
 
         {isCondition ? (
           <p class="lg-disclaim">

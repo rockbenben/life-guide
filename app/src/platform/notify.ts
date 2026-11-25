@@ -261,7 +261,13 @@ export async function schedule(
     const plugin = localPlugin();
     if (!plugin) return false;
     const request = ++nativeRequest;
-    const snapshot = structuredClone(specs);
+    const snapshot = typeof structuredClone === "function"
+      ? structuredClone(specs)
+      : specs.map((spec) => ({
+          ...spec,
+          after: [...spec.after],
+          rule: { ...spec.rule, days: spec.rule.days?.slice() },
+        }));
     const job = nativeQueue.then(async () => {
       if (request !== nativeRequest) return;
       return replaceNativeReminders(plugin, snapshot, request);

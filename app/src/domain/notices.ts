@@ -5,6 +5,7 @@
  * 四个小函数把整本手册的 markdown 渲染器（marked）拖进首屏。
  */
 import type { Card } from "./routine.ts";
+import { sortedCopy } from "./array.ts";
 
 export type NoticeLevel = "seek-care" | "with-doctor" | "info";
 
@@ -25,7 +26,8 @@ const NOTICE_ORDER: NoticeLevel[] = ["seek-care", "with-doctor", "info"];
 
 /** 按严重程度排序：seek-care（该就医）→ with-doctor（遵医嘱）→ info（一般知识）。 */
 export function sortNotices(notices: Notice[]): Notice[] {
-  return [...notices].sort(
+  return sortedCopy(
+    notices,
     (a, b) => NOTICE_ORDER.indexOf(a.level) - NOTICE_ORDER.indexOf(b.level),
   );
 }

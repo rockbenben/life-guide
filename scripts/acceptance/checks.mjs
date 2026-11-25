@@ -531,8 +531,43 @@ export async function checkCardReminder({ browser, baseURL }) {
     // 展开第一张卡，在卡上设一条「每周 08:30」的提醒
     const card = page.getByRole("article").first();
     await expandCard(card);
-    await card.getByRole("button", { name: "设提醒" }).click();
-    await card.getByRole("radio", { name: "每周" }).click();
+    const edit = card.getByRole("button", { name: "设提醒" });
+    const editor = card.getByRole("form", { name: "编辑卡片提醒" });
+    await edit.press("Enter");
+    await editor.waitFor();
+    if (!(await editor.getByRole("radio", { checked: true }).evaluate((el) => el === document.activeElement))) {
+      failures.push("打开提醒编辑器后，焦点没有移到已选方式。");
+    }
+    await editor.getByRole("button", { name: "取消" }).press("Enter");
+    if (!(await edit.evaluate((el) => el === document.activeElement))) {
+      failures.push("取消编辑后，焦点没有回到设提醒按钮。");
+    }
+    await edit.press("Enter");
+
+    const daily = editor.getByRole("radio", { name: "每天" });
+    await daily.click();
+    await daily.focus();
+    await page.keyboard.press("ArrowRight");
+    const weekly = editor.getByRole("radio", { name: "每周", exact: true });
+    if (!(await weekly.isChecked()) || !(await weekly.evaluate((el) => el === document.activeElement))) {
+      failures.push("按右方向键没有选中每周并移到该选项。");
+    }
+
+    await editor.getByRole("radio", { name: "隔几天", exact: true }).click();
+    const interval = editor.getByRole("spinbutton", { name: "每隔几天" });
+    for (const value of ["61", "1.5", ""]) {
+      await interval.fill(value);
+      await editor.getByRole("button", { name: "保存" }).click();
+      await editor.getByText("请输入 1 到 60 之间的整数。").waitFor({ timeout: 5000 });
+      if (!(await interval.evaluate((el) => el === document.activeElement && !el.validity.valid))) {
+        failures.push(`提醒间隔 ${JSON.stringify(value)} 未拦截或焦点未定位到输入框。`);
+      }
+    }
+    await interval.fill("60");
+    await editor.getByText("请输入 1 到 60 之间的整数。").waitFor({ state: "hidden" });
+    details.push("卡片提醒支持方向键，取消后恢复焦点，无效间隔无法提交。");
+
+    await weekly.click();
     await card.getByLabel("提醒时刻").fill("08:30");
     await card.getByRole("button", { name: "保存" }).click();
 
@@ -570,6 +605,32 @@ export async function checkCardReminder({ browser, baseURL }) {
     await gotoTab(page, "设置");
     await page.getByText(/绑在卡上的提醒/).first().waitFor({ timeout: 10000 });
     details.push("设置页列出了绑在卡上的提醒");
+
+    const slotMode = page.getByRole("radiogroup", { name: "早晨提醒方式" });
+    await slotMode.getByRole("radio", { name: "每天" }).focus();
+    await page.keyboard.press("ArrowRight");
+    const slotWeekly = slotMode.getByRole("radio", { name: "每周", checked: true });
+    await slotWeekly.waitFor();
+    await page.keyboard.press("ArrowRight");
+    const slotInterval = page.locator(".lg-remblock").filter({ has: slotMode })
+      .getByRole("spinbutton", { name: "每隔几天" });
+    const oldInterval = Number(await slotInterval.inputValue());
+    await slotInterval.fill("61");
+    await slotInterval.blur();
+    await page.getByText("请输入 1 到 60 之间的整数。").waitFor({ timeout: 5000 });
+    const slotBefore = (await readSettings(page, ["reminders"])).reminders.find((r) => r.id === "morning");
+    if (slotBefore?.everyDays !== oldInterval) failures.push("设置页把无效间隔写进了数据库。");
+    await slotInterval.fill("60");
+    await slotInterval.blur();
+    const saveDeadline = Date.now() + 5000;
+    let intervalSaved = false;
+    while (Date.now() < saveDeadline && !intervalSaved) {
+      const { reminders } = await readSettings(page, ["reminders"]);
+      intervalSaved = reminders.some((r) => r.id === "morning" && r.everyDays === 60);
+      if (!intervalSaved) await page.waitForTimeout(50);
+    }
+    if (intervalSaved) details.push("设置页拒绝无效间隔，有效整数在离开输入框后保存。");
+    else failures.push("设置页没有保存有效的提醒间隔。");
 
     // 删掉它
     await page.getByRole("button", { name: "删掉" }).first().click();
@@ -1295,15 +1356,26 @@ export async function checkNavigation({ browser, baseURL }) {
       details.push("点「手册」到手册列表");
     }
 
-    // 打开一篇
-    await page.locator(".lg-art").first().click();
-    await page.locator(".lg-read").first().waitFor({ timeout: 10000 });
+    const firstArticle = page.locator(".lg-art").first();
+    const articleTitle = await firstArticle.locator(".lg-art-t").innerText();
+    await firstArticle.press("Enter");
+    await page.locator(".lg-read .lg-md").first().waitFor({ state: "attached" });
+    await page.waitForFunction((title) => {
+      const heading = document.querySelector(".lg-read h1");
+      return document.activeElement === heading && document.title === `${title} · 生活指南`;
+    }, articleTitle);
     w = await where();
     if (!w.isArticle) {
       failures.push("点了文章，进去的不是文章");
     } else {
-      details.push("点列表里的一篇，进了那篇");
+      details.push("用键盘打开文章后聚焦篇名，并更新标签标题。");
     }
+
+    await page.getByRole("button", { name: "回到手册列表" }).press("Enter");
+    await page.waitForFunction(() => document.activeElement === document.querySelector(".lg-art") &&
+      document.title === "手册 · 生活指南");
+    details.push("返回列表后，焦点回到打开文章的按钮。");
+    await firstArticle.click();
 
     // 从今天页再点「手册」：该回列表，不是回到上次那篇
     await gotoTab(page, "今天");

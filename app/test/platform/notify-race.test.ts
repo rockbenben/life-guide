@@ -30,7 +30,12 @@ function deferred() {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(["09:00", null])("旧排程延迟返回时，最终系统列表跟随最后配置 %s", async (finalTime) => {
+it.each([
+  ["09:00", false],
+  [null, false],
+  ["09:00", true],
+])("旧排程延迟返回时，最终系统列表跟随最后配置 %s（兼容路径 %s）", async (finalTime, fallback) => {
+  if (fallback) vi.stubGlobal("structuredClone", undefined);
   const started = deferred();
   const release = deferred();
   const pending = new Map<number, string>();

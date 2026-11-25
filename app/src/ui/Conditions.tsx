@@ -30,6 +30,9 @@ import {
   toggleTag,
 } from "../domain/conditions.ts";
 import { getSetting, setSetting } from "../data/db.ts";
+import { RadioOptions } from "./RadioOptions.tsx";
+
+const AGE_OPTIONS = AGE_TAGS.map((value) => ({ value, label: TAG_LABELS[value] ?? value }));
 
 const MODE_LABELS: Record<string, string> = Object.fromEntries(
   MODES.map((m) => [m.id, m.label]),
@@ -139,19 +142,14 @@ function Editor({
           原来两排样式一模一样，也没有可见的组标题 —— 视力正常的人只能猜，
           读屏才分得清（aria-label）。 */}
       <p class="lg-grouphint">年龄段（只能选一个）</p>
-      <div class="lg-cats" role="radiogroup" aria-label="年龄段">
-        {AGE_TAGS.map((t) => (
-          <button
-            key={t}
-            class="lg-cat"
-            role="radio"
-            aria-checked={tags.includes(t)}
-            onClick={() => onTag(t)}
-          >
-            {TAG_LABELS[t] ?? t}
-          </button>
-        ))}
-      </div>
+      <RadioOptions
+        label="年龄段"
+        className="lg-cats"
+        optionClass="lg-cat"
+        options={AGE_OPTIONS}
+        selected={AGE_TAGS.find((tag) => tags.includes(tag))}
+        onSelect={onTag}
+      />
 
       <p class="lg-grouphint">我的情况（可以多选）</p>
       <div class="lg-cats" role="group" aria-label="我的情况">

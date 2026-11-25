@@ -26,6 +26,7 @@ import { Disclaimer } from "./Disclaimer.tsx";
 import { useConditions } from "./Conditions.tsx";
 import { isCustomCard, type HabitSlot } from "../domain/custom.ts";
 import { AGE_TAGS, TAG_LABELS } from "../domain/conditions.ts";
+import { sortedCopy } from "../domain/array.ts";
 import { doneInPeriod, periodDoneText, periodKeyOf } from "../domain/cadence.ts";
 import { addEvent, allEvents, removeEvent, updateEvent, type DoneEvent } from "../data/db.ts";
 import type { Card, ModeCounts, ModeVariants } from "../domain/routine.ts";
@@ -403,9 +404,10 @@ export function Today({
             await updateEvent({ ...e, periodDone: false, periodCadence });
           }
         } else {
-          const latest = [...periodEvents].sort(
+          const latest = sortedCopy(
+            periodEvents,
             (a, b) => a.date.localeCompare(b.date) || a.ts - b.ts,
-          ).at(-1);
+          ).pop();
           if (latest) {
             for (const e of periodEvents) {
               if (e.date === latest.date) {

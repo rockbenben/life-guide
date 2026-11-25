@@ -190,11 +190,22 @@ function isSyncedSettingKey(key: string): boolean {
   return (SYNCED_SETTING_KEYS as readonly string[]).includes(key);
 }
 
+function newEventId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+
+  // iOS 15.0–15.3 有 getRandomValues，但还没有 randomUUID。
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /** 创建事件时分配独立身份，发生时间只用于排序与日期计算。 */
 export async function addEvent(
   e: Omit<DoneEvent, "eventId"> & { eventId?: string },
 ): Promise<string> {
-  const eventId = e.eventId ?? crypto.randomUUID();
+  const eventId = e.eventId ?? newEventId();
   await (
     await db()
   ).add("events", { ...e, eventId, updatedAt: e.updatedAt ?? nowTick() });

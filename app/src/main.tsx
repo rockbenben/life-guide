@@ -9,6 +9,7 @@ import type { Card } from "./domain/routine.ts";
 import { variantAvailability } from "./domain/routine.ts";
 import { isDaySlot } from "../../schema/slots.ts";
 import type { ManualArticle, ManualIndexEntry } from "./domain/manual.ts";
+import { findArticle } from "./domain/manual-index.ts";
 import { getSetting, updateSetting, initClock } from "./data/db.ts";
 import { useRoutine } from "./data/useRoutine.ts";
 import { useAutoSync } from "./data/useAutoSync.ts";
@@ -389,6 +390,14 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab]);
+
+  useEffect(() => {
+    const articleTitle = tab === "manual" && manualPath
+      ? (findArticle(manualIndex, manualPath) ?? findArticle(articles, manualPath))?.title
+      : undefined;
+    const pageTitle = articleTitle ?? TABS.find((item) => item.id === tab)?.label;
+    document.title = pageTitle ? `${pageTitle} · 生活指南` : "生活指南";
+  }, [tab, manualPath, manualIndex, articles]);
 
   function openArticle(path: string, anchor?: string) {
     if (tab !== "manual") {

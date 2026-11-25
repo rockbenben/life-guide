@@ -82,7 +82,7 @@ export function webdavTransport(opts: WebdavOptions): SyncTransport {
       return await httpRequest(req);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      throw new Error(`连不上网盘（${msg}）`);
+      throw new Error(`连不上网盘（${msg}）`, { cause: err });
     }
   }
 

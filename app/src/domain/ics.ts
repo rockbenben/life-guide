@@ -15,6 +15,7 @@ import { dayOf } from "./day.ts";
 import { matchesCardSlot } from "../../../schema/slots.ts";
 import {
   describeReminder,
+  intervalDayCount,
   nextOccurrence,
   type Reminder,
 } from "./reminders.ts";
@@ -185,7 +186,7 @@ export function buildIcs(opts: IcsOptions): string {
       if (days.length) rrule = `FREQ=WEEKLY;BYDAY=${days.join(",")}`;
     }
     if (r.mode === "interval") {
-      rrule = `FREQ=DAILY;INTERVAL=${Math.max(1, Math.round(r.everyDays ?? 1))}`;
+      rrule = `FREQ=DAILY;INTERVAL=${intervalDayCount(r.everyDays)}`;
     }
     if (r.mode === "once" && !r.date) continue;
     const label = cardName(card);

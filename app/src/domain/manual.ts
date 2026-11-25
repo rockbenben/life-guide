@@ -13,6 +13,8 @@ import { mdToPlain, renderMarkdown } from "./markdown.ts";
 import { displayNames } from "./lines.ts";
 import type { Card } from "./routine.ts";
 
+export { findArticle } from "./manual-index.ts";
+
 export interface ManualSection {
   heading: string;
   /** 这一小节的 markdown 原文（不含标题行） */
@@ -202,26 +204,6 @@ export function searchArticles(
   // 命中标题的排 0（在前），只命中正文的排 1；同一档里保持原来的次序（sort 是稳定的）
   const rank = (a: ManualArticle) => (titleHit(a, terms) ? 0 : 1);
   return hits.sort((a, b) => rank(a) - rank(b));
-}
-
-/**
- * 按路径找一篇文章。
- *
- * cards.json 里的 articlePath 带 the-savvy-life-manual/ 前缀，
- * manual.json 里的 path 不带 —— 全等比会找不到，「出自」那点就白给。
- * 与 cardsOfArticle 用同一套比法。
- */
-export function findArticle(
-  articles: ManualArticle[],
-  path: string,
-): ManualArticle | null {
-  const target = path.replace(/\\/g, "/");
-  return (
-    articles.find((a) => {
-      const p = a.path.replace(/\\/g, "/");
-      return p === target || target.endsWith("/" + p);
-    }) ?? null
-  );
 }
 
 /**

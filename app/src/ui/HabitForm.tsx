@@ -14,12 +14,13 @@
 import { useState } from "preact/hooks";
 
 import { HABIT_NAME_MAX, HABIT_TEXT_MAX, type HabitSlot } from "../domain/custom.ts";
+import { RadioOptions } from "./RadioOptions.tsx";
 
-const SLOTS: { id: HabitSlot; label: string }[] = [
-  { id: "morning", label: "早晨" },
-  { id: "daytime", label: "日间" },
-  { id: "evening", label: "晚间" },
-  { id: "anytime", label: "随时" },
+const SLOTS: { value: HabitSlot; label: string }[] = [
+  { value: "morning", label: "早晨" },
+  { value: "daytime", label: "日间" },
+  { value: "evening", label: "晚间" },
+  { value: "anytime", label: "随时" },
 ];
 
 export interface HabitFormProps {
@@ -73,20 +74,14 @@ export function HabitForm({ initial, title, onSave, onCancel }: HabitFormProps) 
 
       <div class="lg-habitfield">
         <span>什么时候做</span>
-        <div class="lg-cats" role="radiogroup" aria-label="什么时候做">
-          {SLOTS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              class="lg-cat"
-              role="radio"
-              aria-checked={slot === s.id}
-              onClick={() => setSlot(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <RadioOptions
+          label="什么时候做"
+          className="lg-cats"
+          optionClass="lg-cat"
+          options={SLOTS}
+          selected={slot}
+          onSelect={setSlot}
+        />
       </div>
 
       <div class="lg-btn-row">

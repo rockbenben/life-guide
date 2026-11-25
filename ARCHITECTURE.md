@@ -178,6 +178,10 @@ R11、R13、R15、R16、R17 都已实现：R11 在 `app/test/ui/card.test.tsx`�
 
 不引入：状态管理库、路由库（hash 路由即可）、后端（`sync/` 那个服务是可选的同步落点，`app/` 自己不依赖它 —— 传输层是接口 `SyncTransport`，HTTP 只是其中一个实现）。
 
+共享前端沿用 Vite 默认的语法编译目标。当前锁定版本的目标是 Chrome / Edge 111、Firefox 114 和 Safari / iOS 16.4。
+iOS 工程的部署目标为 15.0，Android 壳使用 Capacitor 默认的 WebView 版本检查（60）。
+原生项目的配置下限与共享前端的实际兼容范围需要分别验收。排序、事件 UUID 和系统提醒快照按 Web API 能力检测，缺少对应 API 时使用应用内的兼容实现。
+
 **为什么样式层可以引框架而别的不引**：daisyUI 只是 Tailwind 插件，编译进 CSS，
 运行时零成本，也不接管任何行为（不注 Provider、不加全局 JS）——
 与「不引入状态管理库」这种会接管应用结构的库不是一回事。

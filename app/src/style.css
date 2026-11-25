@@ -1123,6 +1123,32 @@ details[open] > .lg-fold-sum::after,
   flex-wrap: wrap;
   gap: 6px;
 }
+.lg-radio {
+  position: relative;
+  display: inline-flex;
+}
+.lg-radio > input {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.lg-radio > label {
+  display: inline-flex;
+  align-items: center;
+}
+.lg-radio > input:focus + label {
+  outline: 2px solid var(--lg-zhu);
+  outline-offset: 2px;
+}
+.lg-radio > input:focus:not(:focus-visible) + label {
+  outline: none;
+}
 /* 小圆片：模式与周几 */
 .lg-chip {
   /* 触控下限 44px（--lg-tap）：这是提醒方式与周几的挑选键，
@@ -1136,18 +1162,21 @@ details[open] > .lg-fold-sum::after,
   font-size: var(--lg-t2);
   cursor: pointer;
 }
-.lg-chip[data-on="true"] {
+.lg-chip[data-on="true"],
+.lg-radio > input:checked + .lg-chip {
   border-color: var(--lg-zhu);
   background: var(--lg-zhu-soft);
   color: var(--lg-zhu);
 }
 /* 交互态成套性：这三态缺一不可（app/test/ui/states.test.ts 盯着） */
-.lg-chip:hover {
+.lg-chip:hover,
+.lg-radio:hover > .lg-chip {
   border-color: var(--lg-zhu);
   background: color-mix(in srgb, var(--lg-zhu) 14%, var(--lg-sheet));
   color: var(--lg-zhu);
 }
-.lg-chip:active {
+.lg-chip:active,
+.lg-radio:active > .lg-chip {
   transform: translateY(1px);
 }
 .lg-chip:focus-visible {
@@ -1430,13 +1459,9 @@ details[open] > .lg-fold-sum::after,
   font-size: var(--lg-t2);
   cursor: pointer;
 }
-/* 选中的样子。
-   两组都用这一条：模式那组用 aria-pressed（可切回），
-   年龄段与「我的情况」那两组用 aria-checked（单选）——
-   以前只写了 aria-pressed，于是「成年人（未满 70 岁）」明明是选中的，看上去
-   却和另外两个一模一样。 */
+/* 切换按钮用 aria-pressed，单选项跟随原生输入的 checked 状态。 */
 .lg-cat[aria-pressed="true"],
-.lg-cat[aria-checked="true"] {
+.lg-radio > input:checked + .lg-cat {
   background: var(--lg-ink);
   border-color: var(--lg-ink);
   color: var(--lg-paper);
@@ -1446,8 +1471,7 @@ details[open] > .lg-fold-sum::after,
   color: var(--lg-ink-3);
 }
 /* 选中的分类按钮底色已经是墨色；计数跟着按钮走，别再压暗。 */
-.lg-cat[aria-pressed="true"] .tabular,
-.lg-cat[aria-checked="true"] .tabular {
+.lg-cat[aria-pressed="true"] .tabular {
   color: inherit;
 }
 
@@ -1963,8 +1987,9 @@ details[open] > .lg-fold-sum::after,
   padding: 8px 0;
   margin: -8px 0;
   color: var(--lg-ink-3);
-  text-decoration: none;
-  border-bottom: 1px dotted var(--lg-rule);
+  text-decoration: underline dotted var(--lg-rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 .lg-md .lg-fn a:hover {
   color: var(--lg-indigo);
@@ -2540,6 +2565,7 @@ details[open] > .lg-fold-sum::after,
 .lg-btn:hover,
 .lg-jump:hover,
 .lg-cat:hover,
+.lg-radio:hover > .lg-cat,
 .lg-slot:hover,
 .lg-cond:hover,
 .lg-close:hover,
@@ -2596,6 +2622,7 @@ details[open] > .lg-fold-sum::after,
 .lg-btn:active,
 .lg-jump:active,
 .lg-cat:active,
+.lg-radio:active > .lg-cat,
 .lg-slot:active,
 .lg-cond:active,
 .lg-close:active,

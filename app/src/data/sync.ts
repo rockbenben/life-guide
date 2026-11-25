@@ -27,6 +27,7 @@ import {
   readSyncPayload, commitSyncPayload,
 } from "./db.ts";
 import { validatePayload } from "./validate.ts";
+import { sortedCopy } from "../domain/array.ts";
 import {
   stableStringify,
   emptyPayload,
@@ -418,10 +419,10 @@ export async function syncNow(
 async function payloadFingerprint(payload: SyncPayload): Promise<string> {
   const stable = {
     ...payload, deviceId: "", updatedAt: 0,
-    events: [...payload.events].sort((a, b) => a.eventId.localeCompare(b.eventId)),
-    custom: [...payload.custom].sort((a, b) => a.id.localeCompare(b.id)),
-    settings: [...payload.settings].sort((a, b) => a.key.localeCompare(b.key)),
-    tombstones: [...payload.tombstones].sort((a, b) =>
+    events: sortedCopy(payload.events, (a, b) => a.eventId.localeCompare(b.eventId)),
+    custom: sortedCopy(payload.custom, (a, b) => a.id.localeCompare(b.id)),
+    settings: sortedCopy(payload.settings, (a, b) => a.key.localeCompare(b.key)),
+    tombstones: sortedCopy(payload.tombstones, (a, b) =>
       `${a.kind}:${a.id}`.localeCompare(`${b.kind}:${b.id}`)),
   };
   const bytes = new TextEncoder().encode(stableStringify(stable));

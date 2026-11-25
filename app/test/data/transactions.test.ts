@@ -224,6 +224,20 @@ describe("同步提交", () => {
 });
 
 describe("事件身份和事务", () => {
+  it("缺少 randomUUID 时仍能写入两个独立的 UUID v4 事件", async () => {
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      const event = { date: "2026-11-09", cardId: "a", ts: 1, variant: "normal" };
+      const ids = await Promise.all([addEvent(event), addEvent(event)]);
+      const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+      expect(ids).toEqual([expect.stringMatching(uuidV4), expect.stringMatching(uuidV4)]);
+      expect(ids[0]).not.toBe(ids[1]);
+      expect((await allEvents()).map((entry) => entry.eventId).sort()).toEqual(ids.sort());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("同一毫秒并发盖章保留全部事件，跨设备合并也不碰撞", async () => {
     await Promise.all(
       ["a", "b"].map((cardId) =>

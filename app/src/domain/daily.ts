@@ -48,7 +48,7 @@ export function dailyPick(
 ): Card | null {
   const candidates = dailyCandidates(cards, myRoutine);
   if (!candidates.length) return null;
-  const sorted = [...candidates].sort((a, b) =>
+  const sorted = candidates.sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   );
   const i = (seedOf(date) + offset) % sorted.length;
@@ -106,7 +106,7 @@ export function dailyPicks(
 ): Card[] {
   const candidates = dailyCandidates(cards, myRoutine);
   if (!candidates.length) return [];
-  const sorted = [...candidates].sort((a, b) =>
+  const sorted = candidates.sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   );
   const start = (seedOf(date) + offset * Math.max(1, count)) % sorted.length;
