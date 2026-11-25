@@ -9,7 +9,7 @@ cards:
     status: reviewed
     source:
       anchor: "臀部下垂矫正：骨盆自检"
-    slot: anytime
+    slot: [ morning, evening ]
     remind:
       text: "先判断骨盆前倾或后倾，再选择对应的臀部训练。"
       quote: "先用对墙站立法分清自己是哪一种：背靠墙站，头、臀部和脚后跟都贴墙，腰后能塞进拳头是前倾、只能塞进手掌是后倾，照结果选对应的训练。"
@@ -31,8 +31,8 @@ cards:
         quote: "注意：说明书在训练页下方连印了两条同样的警示——有整形外科疾患、或关节／膝盖等部位会痛的人，请不要做这些动作。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: c81edf5660b0a1b6
+      date: 2026-11-25
+      hash: c5a1d4d863e84db3
     name: 按骨盆类型选训练
 
   - id: pelvis-wall-self-check
@@ -75,8 +75,7 @@ cards:
     status: reviewed
     source:
       anchor: "骨盆后倾式“臀部训练”"
-    # 原文：所有训练都是早晚各 2 组 —— 早晚都做，不固定到某一段。
-    slot: anytime
+    slot: [ morning, evening ]
     images:
       - "https://img.newzone.top/2024-10-18-07-18-46.png?imageMogr2/format/webp"
     remind:
@@ -106,16 +105,15 @@ cards:
         quote: "注意：说明书在训练页下方连印了两条同样的警示——有整形外科疾患、或关节／膝盖等部位会痛的人，请不要做这些动作。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 4805308f7e5bad8a
+      date: 2026-11-25
+      hash: e3c607d8b96fb036
     name: 骨盆后倾做后弓步
 
   - id: posterior-iliopsoas-strength
     status: reviewed
     source:
       anchor: "骨盆后倾式“臀部训练”"
-    # 原文：所有训练都是早晚各 2 组 —— 早晚都做，不固定到某一段。
-    slot: anytime
+    slot: [ morning, evening ]
     images:
       - "https://img.newzone.top/2024-10-18-07-32-22.png?imageMogr2/format/webp"
     remind:
@@ -150,16 +148,15 @@ cards:
         quote: "注意：说明书在训练页下方连印了两条同样的警示——有整形外科疾患、或关节／膝盖等部位会痛的人，请不要做这些动作。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 2ad8a655dcd86a2f
+      date: 2026-11-25
+      hash: 6a05c78803868393
     name: 骨盆后倾练髂腰肌
 
   - id: posterior-shoulder-band-stretch
     status: reviewed
     source:
       anchor: "骨盆后倾式“臀部训练”"
-    # 原文：所有训练都是早晚各 2 组 —— 早晚都做，不固定到某一段。
-    slot: anytime
+    slot: [ morning, evening ]
     images:
       - "https://img.newzone.top/2024-10-29-17-12-01.png?imageMogr2/format/webp"
       - "https://img.newzone.top/2024-10-29-17-12-29.png?imageMogr2/format/webp"
@@ -206,16 +203,15 @@ cards:
         quote: "注意：说明书在训练页下方连印了两条同样的警示——有整形外科疾患、或关节／膝盖等部位会痛的人，请不要做这些动作。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: ffeabe28512d3ccb
+      date: 2026-11-25
+      hash: 77238b9256a2d39e
     name: 骨盆后倾拉肩带
 
   - id: anterior-glute-bridge
     status: reviewed
     source:
       anchor: "骨盆前倾式“臀部训练”"
-    # 原文：所有训练都是早晚各 2 组 —— 早晚都做，不固定到某一段。
-    slot: anytime
+    slot: [ morning, evening ]
     images:
       - "https://img.newzone.top/2024-10-29-17-13-45.png?imageMogr2/format/webp"
       - "https://img.newzone.top/2024-10-29-17-14-06.png?imageMogr2/format/webp"
@@ -251,16 +247,15 @@ cards:
         quote: "注意：说明书在训练页下方连印了两条同样的警示——有整形外科疾患、或关节／膝盖等部位会痛的人，请不要做这些动作。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 526d18566dc1ff6e
+      date: 2026-11-25
+      hash: baee2b414a23a896
     name: 骨盆前倾做提臀
 
   - id: anterior-abdominal-core
     status: reviewed
     source:
       anchor: "骨盆前倾式“臀部训练”"
-    # 原文：所有训练都是早晚各 2 组 —— 早晚都做，不固定到某一段。
-    slot: anytime
+    slot: [ morning, evening ]
     images:
       - "https://img.newzone.top/2024-10-29-17-14-51.png?imageMogr2/format/webp"
     remind:
@@ -295,8 +290,8 @@ cards:
         quote: "注意：说明书在训练页下方连印了两条同样的警示——有整形外科疾患、或关节／膝盖等部位会痛的人，请不要做这些动作。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 20b0c8a814ecf59c
+      date: 2026-11-25
+      hash: dc501797c080186b
     name: 骨盆前倾练腹肌
 
   - id: wide-step-walking

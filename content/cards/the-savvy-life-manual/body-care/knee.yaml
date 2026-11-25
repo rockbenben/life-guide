@@ -15,7 +15,7 @@ cards:
     status: reviewed
     source:
       anchor: '放松伸展：每次 1 分钟'
-    slot: anytime
+    slot: [ morning, daytime, evening ]
     remind:
       text: '轻轻屈膝保持 1 分钟早、中、晚各做一次，一天 3 次。'
       quote:
@@ -70,8 +70,8 @@ cards:
         quote: '不要弯到 90 度以上；一个来回大约 2～3 秒。'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: f68721618407d259
+      date: 2026-11-25
+      hash: d2f94e1c3c800b86
     name: 每天 3 次屈膝伸展
   - id: knee-ankle-cross
     status: reviewed

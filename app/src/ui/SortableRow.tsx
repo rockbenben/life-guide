@@ -10,7 +10,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import type { ComponentProps } from "preact";
 import { useState } from "preact/hooks";
 
-import { slotLabel } from "../domain/day.ts";
+import { cardSlotLabel } from "../../../schema/slots.ts";
 import { isCustomCard } from "../domain/custom.ts";
 import { describeReminder, type Reminder } from "../domain/reminders.ts";
 import type { Card } from "../domain/routine.ts";
@@ -82,7 +82,7 @@ export function SortableRow({
           )}
         </svg>
       </button>
-      <span class="lg-sort-when">{slotLabel(card.slot ?? "anytime")}</span>
+      <span class="lg-sort-when">{cardSlotLabel(card.slot)}</span>
       <span class="lg-sort-name">
         <b>{name}</b>
         {/* 一个小节拆出多张卡时名字会一样（原文小节名当卡名）——

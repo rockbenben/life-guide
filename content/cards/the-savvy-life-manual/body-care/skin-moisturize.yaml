@@ -27,8 +27,7 @@ cards:
     name: "全身涂保湿霜：3T 涂法"
     source:
       anchor: "什么是 3T 涂抹法？"
-    # 早晚各涂一次，单一时段装不下，放 anytime。
-    slot: anytime
+    slot: [ morning, evening ]
 
     remind:
       text: "每天早晚各涂一次保湿霜，用足量，每个部位轻柔地涂抹 30 次"
@@ -101,8 +100,8 @@ cards:
         quote: "保湿剂并非对所有瘙痒都有效——瘙痒也可能源自内脏或精神方面，应先请皮肤科确认原因"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: c95e0c50cc4cba5b
+      date: 2026-11-25
+      hash: cf17fa3743129dec
     variants:
       busy:
         include:

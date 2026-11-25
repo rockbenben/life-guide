@@ -42,6 +42,7 @@ import {
   todaysCards,
 } from "../domain/daily.ts";
 import { dayOf, slotOf, SLOT_LABELS, SWITCHABLE_SLOTS, type Slot } from "../domain/day.ts";
+import { firstCardSlot, isDaySlot, matchesCardSlot } from "../../../schema/slots.ts";
 import { isSkippedToday } from "../domain/skip.ts";
 import { daysDone, recentActivity, totalActiveDays } from "../domain/progress.ts";
 import type { RoutineStore } from "../data/useRoutine.ts";
@@ -169,8 +170,8 @@ export function Today({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const s = new URLSearchParams(window.location.search).get("slot");
-    if (s && (SWITCHABLE_SLOTS as string[]).includes(s)) {
-      setSlotPick(s as Slot);
+    if (isDaySlot(s)) {
+      setSlotPick(s);
     }
   }, []);
 
@@ -224,11 +225,14 @@ export function Today({
       setSlotPick(focusRequest.slot);
     } else if (focusRequest.cardId) {
       const targetCard = cards.find((c) => c.id === focusRequest.cardId);
-      if (
-        targetCard?.slot &&
-        (SWITCHABLE_SLOTS as string[]).includes(targetCard.slot)
-      ) {
-        setSlotPick(targetCard.slot as Slot);
+      if (targetCard?.slot) {
+        const targetSlot = targetCard.slot;
+        const first = firstCardSlot(targetSlot);
+        if (first !== "anytime") {
+          setSlotPick((picked) =>
+            matchesCardSlot(targetSlot, picked ?? slotOf(Date.now())) ? picked : first,
+          );
+        }
       }
     }
     if (focusRequest.cardId) {

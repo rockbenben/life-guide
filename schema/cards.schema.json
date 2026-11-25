@@ -130,8 +130,17 @@
           ]
         },
         "slot": {
-          "enum": ["morning", "daytime", "evening", "anytime"],
-          "description": "condition 类卡片不得有"
+          "oneOf": [
+            { "enum": ["morning", "daytime", "evening", "anytime"] },
+            {
+              "type": "array",
+              "items": { "enum": ["morning", "daytime", "evening"] },
+              "minItems": 2,
+              "maxItems": 3,
+              "uniqueItems": true
+            }
+          ],
+          "description": "多个明确时段用数组。没有固定时段用 anytime。condition 类卡片不得有。"
         },
         "images": {
           "type": "array",

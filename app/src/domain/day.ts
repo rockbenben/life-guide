@@ -6,20 +6,13 @@
  * 04:00 之后才算「新的一天开始」，符合「晚上做的算昨天」的直觉。
  */
 
+import { DAY_SLOTS, SLOT_LABELS, type SingleSlot } from "../../../schema/slots.ts";
+
 export const DAY_BOUNDARY_HOUR = 4;
-
-export type Slot = "morning" | "daytime" | "evening" | "anytime";
-
-/** 时段的显示名。 */
-export const SLOT_LABELS: Record<Slot, string> = {
-  morning: "早晨",
-  daytime: "日间",
-  evening: "晚间",
-  anytime: "随时",
-};
-
+export type Slot = SingleSlot;
+export { SLOT_LABELS };
 /** 可以手动切换的时段。「随时」不算 —— 它不是一段特定时间。 */
-export const SWITCHABLE_SLOTS: Slot[] = ["morning", "daytime", "evening"];
+export const SWITCHABLE_SLOTS = DAY_SLOTS;
 
 /**
  * 本地日历日期（YYYY-MM-DD）。

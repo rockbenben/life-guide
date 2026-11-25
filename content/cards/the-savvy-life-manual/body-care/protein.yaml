@@ -10,7 +10,7 @@ cards:
     name: "每餐 20g 蛋白质"
     source:
       anchor: "早餐缺蛋白质？每餐 20g 以上的三步吃法"
-    slot: anytime
+    slot: [ morning, daytime, evening ]
     remind:
       text: 每餐 20g 以上的蛋白质，三餐都要吃够早餐尤其别落下
       quote:
@@ -32,9 +32,9 @@ cards:
         text: 一餐凑齐黄、红、绿三色，数出哪一餐最薄，再把最薄的那一餐补上
         quote: 一餐凑齐黄、红、绿三色，数出哪一餐最薄，再把最薄的那一餐补上
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 8639492d86449483
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: a2d08cfee76146bb
 
   - id: pair-animal-plant-protein
     status: reviewed

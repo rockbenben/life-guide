@@ -169,14 +169,15 @@ describe("提醒里的建议", () => {
   const cards = [
     card("a", { slot: "morning", source: { anchor: "光照建议" } }),
     card("b", { slot: "morning", source: { anchor: "刷牙步骤" } }),
-    card("c", { slot: "anytime", source: { anchor: "睑缘清洗" } }),
+    card("c", { slot: ["morning", "evening"], source: { anchor: "睑缘清洗" } }),
     card("d", { slot: "evening", source: { anchor: "睡前鼻腔冲洗" } }),
   ];
   const routine = ["a", "b", "c", "d"];
 
-  it("说的是这一段该做哪几件（随时的一直在）", () => {
+  it("跨时段的卡只进入所列时段的提醒", () => {
     expect(reminderSuggestion(cards, routine, "morning")).toBe("该做 3 件：光照建议、刷牙步骤、睑缘清洗");
     expect(reminderSuggestion(cards, routine, "evening")).toBe("该做 2 件：睑缘清洗、睡前鼻腔冲洗");
+    expect(reminderSuggestion(cards, routine, "daytime")).toBe("这一段没有安排动作 —— 打开看看");
   });
 
   it("按日常里的次序说，不是按 cards.json 的顺序", () => {

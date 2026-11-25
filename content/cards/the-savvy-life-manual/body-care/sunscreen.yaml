@@ -16,7 +16,8 @@ cards:
     name: "打圈涂防晒霜两遍"
     source:
       anchor: "涂法一：打圈涂（クルクル塗り）"
-    slot: anytime
+    # 白天外出使用。补涂小节举了早上先涂的例子，下午首次外出也可用这套涂法。
+    slot: [ morning, daytime ]
     remind:
       text: "打圈涂，涂两遍"
       quote:
@@ -70,8 +71,8 @@ cards:
         quote: "别把它当成「涂得越厚越好」"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 912d16dbef4bed82
+      date: 2026-11-25
+      hash: af6985b92abff8ff
     variants:
       busy:
         include:

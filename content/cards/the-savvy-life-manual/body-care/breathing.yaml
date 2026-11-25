@@ -17,7 +17,7 @@ cards:
     status: reviewed
     source:
       anchor: "4 个动作构成 1 套"
-    slot: anytime
+    slot: [ morning, daytime, evening ]
     images:
       - "https://img.newzone.top/20261016065629012.jpeg?imageMogr2/format/webp"
       - "https://img.newzone.top/20261016065629451.jpeg?imageMogr2/format/webp"
@@ -93,6 +93,6 @@ cards:
         quote: "不过说明书也提醒：焦虑和身体不适的成因很多，减少呼吸次数并不能保证解决这些问题。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 00769813d399b6e1
+      date: 2026-11-25
+      hash: c6ac26f21aed2910
     name: 每天 3 次 5 分钟呼吸伸展

@@ -17,7 +17,7 @@ cards:
     status: reviewed
     source:
       anchor: "用自律训练法切断这个循环"
-    slot: anytime
+    slot: [ morning, evening ]
     remind:
       text: "单次 15 到 20 分钟、每天早晚各 1 次、连续 1 个月左右"
       quote: "单次 15 到 20 分钟、每天早晚各 1 次、连续 1 个月左右"
@@ -69,8 +69,8 @@ cards:
         quote: "闭着眼睛大幅度伸懒腰，再反复用力握拳、松开，让身体回到日常状态。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-28
-      hash: b5d5fc539936da9c
+      date: 2026-11-25
+      hash: ee13bc5364d5cb66
     name: 每天两次自律训练缓解腹痛
     variants:
       busy:

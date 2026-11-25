@@ -11,6 +11,7 @@ import type { Card } from "./routine.ts";
 import { isConditionCard } from "./notices.ts";
 import { isCustomCard } from "./custom.ts";
 import { HABIT_ID_PREFIX } from "./custom.ts";
+import { firstCardSlot, matchesCardSlot } from "../../../schema/slots.ts";
 
 /** FNV-1a：同一个日期字符串永远得到同一个数。 */
 function seedOf(date: string): number {
@@ -163,7 +164,7 @@ export function removeFromRoutine(
  * 不是「把已签字的全塞进今天」—— 那样 12 张时看着对，等 450 张签完，
  * 这个按钮就会把 P1 刚解决的问题原地复活（一次给你 450 个动作）。
  * 规则要自己封顶：
- *   · 每段最多 3 张，按 id 排序取，任何设备上结果都一样；
+ *   · 每档最多 3 张，跨时段的卡按最早一档归组，只取一次；按 id 排序保证结果一致。
  *   · 「随时」那一档也算一段：不是标了时段的卡才进 —— 刚起步时已签字的卡里
  *     一张日间的都没有，只按时段挑的话 12:00–18:00 首启仍然是空的
  *     （「初次进去一个动作都没有」）。没标时段的卡按「随时」算，
@@ -172,19 +173,12 @@ export function removeFromRoutine(
  */
 export const STARTER_PER_SLOT = 3;
 
-/** 卡落在哪一档：只有早/日/晚三档按时段分，其余（随时或没标）都算「随时」。 */
-function bucketOf(card: Card): "morning" | "daytime" | "evening" | "anytime" {
-  return card.slot === "morning" || card.slot === "daytime" || card.slot === "evening"
-    ? card.slot
-    : "anytime";
-}
-
 export function starterPack(cards: Card[]): string[] {
   const perSlot: Record<string, string[]> = { morning: [], daytime: [], evening: [], anytime: [] };
   for (const c of [...cards]
     .filter((c) => !isConditionCard(c))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
-    const bucket = perSlot[bucketOf(c)];
+    const bucket = perSlot[firstCardSlot(c.slot)];
     if (bucket.length < STARTER_PER_SLOT) bucket.push(c.id);
   }
   return [...perSlot.morning, ...perSlot.daytime, ...perSlot.evening, ...perSlot.anytime];
@@ -236,7 +230,7 @@ export function todaysCards(
     const c = byId.get(id);
     if (!c) continue;
     if (isConditionCard(c)) continue;
-    if (c.slot && c.slot !== "anytime" && c.slot !== slot) continue;
+    if (!matchesCardSlot(c.slot, slot)) continue;
     out.push(c);
   }
   return out;

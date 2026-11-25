@@ -13,7 +13,7 @@ cards:
     status: reviewed
     source:
       anchor: "新对策：Go to 厕所"
-    slot: anytime
+    slot: [ morning, evening ]
     images:
       - "https://img.newzone.top/20261016070436266.png?imageMogr2/format/webp"
     remind:
@@ -83,8 +83,8 @@ cards:
           quote: "孩子则可以放心用力——重要的是别让便子积在直肠里。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 56eb5921ee88bde7
+      date: 2026-11-25
+      hash: 27591ef3c8c354df
     name: 每天定时去厕所 3 分钟
     variants:
       busy:

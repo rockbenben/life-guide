@@ -29,7 +29,8 @@ life-guide/
 ├── package.json              npm workspaces: ["content", "app", "desktop", "mobile"]
 ├── tsconfig.json / vitest.config.ts
 ├── schema/
-│   └── cards.schema.json     JSON Schema；content 与 app 共用
+│   ├── cards.schema.json     卡片的 JSON Schema
+│   └── slots.ts             content 与 app 共用的时段类型、匹配和标签
 ├── content/                  内容管线（Node CLI，无 UI）
 │   ├── source/               blog 正文快照（由 import 生成；只允许勘误修改）
 │   │   ├── SOURCE.lock       commit、日期、每个文件的 sha256

@@ -133,7 +133,7 @@ describe("buildIcs", () => {
     expect(withSkip).toContain("EXDATE:");
   });
 
-  it("整段的卡全部今天不做时，整段日历事件也排除当天", () => {
+  it("跨时段的卡今天不做时，涉及的整段日历事件都排除当天", () => {
     const withSlotSkip = buildIcs({
       urlBase: "https://life.newzone.top/",
       name: "生活指南",
@@ -141,16 +141,16 @@ describe("buildIcs", () => {
       cards: [
         {
           id: "a",
-          name: "晨光",
-          source: { anchor: "晨光" },
-          slot: "morning",
-          remind: { text: "晒 15 分钟" },
+          name: "睑缘清洗",
+          source: { anchor: "睑缘清洗" },
+          slot: ["morning", "evening"],
+          remind: { text: "早晚各一次" },
         },
       ],
       routine: ["a"],
       skipped: { a: "2026-10-20" },
     });
-    expect(withSlotSkip).toContain("EXDATE:");
+    expect(withSlotSkip.match(/^EXDATE:/gm)).toHaveLength(2);
   });
 
   it("每行不超过 75 字节（ICS 规范）", () => {

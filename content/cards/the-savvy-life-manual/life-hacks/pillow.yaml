@@ -200,7 +200,7 @@ cards:
     name: "别只盯着枕头"
     source:
       anchor: '睡不好，可能是枕头的问题，也可能是「太在意枕头」的问题'
-    slot: evening
+    slot: anytime
     remind:
       text: '不要只盯着枕头，也请关注其他原因'
       quote: '不要只盯着枕头，也请关注其他原因。'
@@ -216,6 +216,6 @@ cards:
         text: '失眠（枕头以外的原因）→ 觉得连枕头都不合适 → 因为在意枕头而大脑兴奋 → 更睡不着 → ……'
         quote: '失眠（枕头以外的原因）→ 觉得连枕头都不合适 → 因为在意枕头而大脑兴奋 → 更睡不着 → ……'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 4053877efa7b988c
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 3d2e88c60d9e2c0a

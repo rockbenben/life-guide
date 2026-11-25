@@ -13,6 +13,7 @@ import path from "node:path";
 
 import type { LoadedArticle } from "./cards/load.ts";
 import { reviewFingerprint } from "./cards/fingerprint.ts";
+import { cardSlotLabel } from "../../schema/slots.ts";
 
 /** 清单文件放哪（相对 content/）。 */
 export const SIGNING_LIST_FILE = "signing-list.md";
@@ -37,13 +38,6 @@ export interface SigningEntry {
   /** 注意与禁忌 */
   cautions: string[];
 }
-
-const SLOT_LABELS: Record<string, string> = {
-  morning: "早晨",
-  daytime: "日间",
-  evening: "晚间",
-  anytime: "随时",
-};
 
 /** 短句：这张卡在做什么（跟 App 里回落用的那一句同一个规矩）。 */
 export function firstClause(text: string): string {
@@ -97,7 +91,7 @@ export function buildSigningList(
         condition: l.data.kind === "condition",
         anchor: card.source?.anchor ?? "",
         name: card.name?.trim() || card.source?.anchor || "",
-        slot: SLOT_LABELS[card.slot ?? "anytime"] ?? "随时",
+        slot: cardSlotLabel(card.slot),
         action: card.remind?.text ?? "",
         steps: (card.steps ?? []).map((s) => s.text),
         doses: (card.dose ?? []).map(

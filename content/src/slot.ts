@@ -12,49 +12,45 @@
  */
 import type { ArticleCards, Card } from "./cards/load.ts";
 import type { SourceIndex, SourceSection } from "./source/parse.ts";
+import { DAY_SLOTS, SLOT_LABELS, type CardSlot, type DaySlot, type SingleSlot } from "../../schema/slots.ts";
 
-export type Slot = "morning" | "daytime" | "evening" | "anytime";
-
-export const SLOT_LABELS: Record<Slot, string> = {
-  morning: "早晨",
-  daytime: "日间",
-  evening: "晚间",
-  anytime: "随时",
-};
+export { SLOT_LABELS };
+export type Slot = SingleSlot;
 
 /**
  * 时间线索词。
  *
  * 分两类：
  *   · band —— 指向 App 的某一段（早晨 / 日间 / 晚间）
- *   · free —— 指向「不是某一段」（饭后、洗澡时、通勤……）。App 只有三段，
- *     这些词落不进任何一段，一律当「随时」。
+ *   · free —— 事件时机（饭后、洗澡时、通勤……），单独出现不足以指定具体时段。
  *
- * 「早晚」是 free：原文说「早晚各一次」时，动作在两段都做，标任何一段都会漏一段。
+ * 「早晚」同时是早晨和晚间的证据。整段命中多个时段时仍由人核对是同一个动作还是旁文。
  */
-export const BAND_CUES: { slot: Slot; words: string[] }[] = [
+const THREE_BANDS = ["早、中、晚", "早、昼、晚", "早中晚"];
+
+export const BAND_CUES: { slot: DaySlot; words: string[] }[] = [
   {
     slot: "morning",
     words: [
       "早晨", "早上", "清晨", "晨间", "晨光", "起床后", "醒来后", "一大早", "早起后", "早起",
-      "上午", "晨起", "早餐",
+      "上午", "晨起", "早餐", "早晚", ...THREE_BANDS,
     ],
   },
   {
     slot: "daytime",
-    words: ["午后", "下午", "中午", "白天", "日间", "午休", "晒太阳", "日晒"],
+    words: ["午后", "下午", "中午", "白天", "日间", "午休", "午餐", "晒太阳", "日晒", ...THREE_BANDS],
   },
   {
     slot: "evening",
     words: [
       "睡前", "就寝前", "入睡前", "睡觉前", "睡前1小时", "睡前 1 小时", "晚上", "夜里", "夜间",
-      "傍晚", "过夜", "晾一夜", "入睡", "侧睡",
+      "傍晚", "过夜", "晾一夜", "入睡", "侧睡", "晚餐", "早晚", ...THREE_BANDS,
     ],
   },
 ];
 
 export const FREE_CUES: string[] = [
-  "早晚", "每天 2 次", "每天2次", "一天 2 次", "一天2次", "每天两次", "随时", "不限",
+  "每天 2 次", "每天2次", "一天 2 次", "一天2次", "每天两次", "随时", "不限",
   "饭后", "饭前", "每餐", "吃饭", "洗澡时", "洗澡后", "泡澡时", "洗浴后", "淋浴",
   "通勤", "上班", "出门", "回家", "空腹", "固定时间", "任意时间", "当天的", "一次性",
 ];
@@ -104,7 +100,7 @@ export function cardSections(card: Card, source: SourceIndex): SourceSection[] {
 }
 
 export interface TimeHit {
-  slot: Slot | "free";
+  slot: DaySlot | "free";
   word: string;
   sentence: string;
 }
@@ -136,9 +132,9 @@ export interface SlotVerdict {
   article: string;
   anchor: string;
   status: string;
-  current: Slot;
+  current: CardSlot;
   /** 规则给出的建议（不是结论 —— 机器只摆证据） */
-  proposed: Slot;
+  proposed: CardSlot;
   /** 为什么给这个建议 */
   reason: string;
   /** 证据句：原文里带时间线索的那几句 */
@@ -150,28 +146,27 @@ export interface SlotVerdict {
 /**
  * 规则建议。
  *
- * 只有**只命中一个 band、没有命中 free** 时才给具体时段；
- * 其余一律「随时」。宁可标宽一点，也不要给一个没依据的窄时段 ——
- * 标窄了 App 会在那个时段推它，而原文其实没这么说。
+ * 把同一个小节里提到的时段并列给人核对。「饭后」等时机可能和钟点共存，
+ * 也可能只是别处的举例，报告不能替代判断。
  */
-export function proposeSlot(hits: TimeHit[]): { slot: Slot; reason: string } {
-  const bands = new Set(hits.filter((h) => h.slot !== "free").map((h) => h.slot as Slot));
+export function proposeSlot(hits: TimeHit[]): { slot: CardSlot; reason: string } {
+  const bands = DAY_SLOTS.filter((band) => hits.some((h) => h.slot === band));
   const frees = hits.filter((h) => h.slot === "free");
-  if (bands.size === 1 && frees.length === 0) {
-    const only = [...bands][0];
+  if (bands.length === 1 && frees.length === 0) {
+    const only = bands[0];
     const word = hits.find((h) => h.slot === only)!.word;
     return { slot: only, reason: `原文只给了这一个时段（「${word}」），没有别的时机` };
   }
-  if (bands.size === 1 && frees.length > 0) {
+  if (bands.length === 1 && frees.length > 0) {
     return {
       slot: "anytime",
-      reason: `原文既说了「${[...bands][0]}」，又说了「${frees[0].word}」这类不落段的时机 —— 按随时处理`,
+      reason: `原文既提到「${SLOT_LABELS[bands[0]]}」，又提到「${frees[0].word}」这类不落段的时机，需核对`,
     };
   }
-  if (bands.size > 1) {
+  if (bands.length > 1) {
     return {
-      slot: "anytime",
-      reason: `原文给了不止一个时段（${[...bands].map((s) => SLOT_LABELS[s]).join("、")}）—— 按随时处理`,
+      slot: bands,
+      reason: `小节提到多个时段（${bands.map((s) => SLOT_LABELS[s]).join("、")}），需核对是否都适用于该动作`,
     };
   }
   if (frees.length > 0) {
@@ -185,7 +180,7 @@ export function judgeCard(card: Card, article: ArticleCards, source: SourceIndex
   const sections = cardSections(card, source);
   const hits = timeHits(sections.map((s) => s.text).join("\n"));
   const { slot, reason } = proposeSlot(hits);
-  const current = (card.slot ?? "anytime") as Slot;
+  const current = card.slot ?? "anytime";
   return {
     cardId: card.id,
     article: article.article,
@@ -207,7 +202,7 @@ export function judgeCard(card: Card, article: ArticleCards, source: SourceIndex
 export function hasBandEvidence(
   card: Card,
   source: SourceIndex,
-  band: Slot,
+  band: DaySlot,
 ): { ok: boolean; words: string[] } {
   const sections = cardSections(card, source);
   const hits = timeHits(sections.map((s) => s.text).join("\n"));

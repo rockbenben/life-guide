@@ -30,8 +30,8 @@ cards:
     name: "用绵密泡沫洗脸"
     source:
       anchor: "五步洗脸法与起泡方法"
-    # 原文专门有一节讲「早上一定要用洗面奶洁面」，这一遍是重点，所以放 morning。
-    slot: morning
+    # 《护肤三原则》的清洁一节链接到这套洗法，并写明早晚各做一次。
+    slot: [ morning, evening ]
 
     remind:
       text: "5 步洗脸：绵密泡沫 → 额头、脸颊到鼻筋轻打圈 → 32～34℃ 温凉水冲洗 → 毛巾轻轻吸干 → 保湿"
@@ -104,8 +104,8 @@ cards:
         quote: "温度过低：同样会让细胞之间的结合松弛"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: 5459da49c16570ea
+      date: 2026-11-25
+      hash: dde1af3160535a74
     variants:
       busy:
         include:

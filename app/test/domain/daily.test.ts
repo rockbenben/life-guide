@@ -274,6 +274,18 @@ describe("今天只放自己挑的（策展层）", () => {
     expect(ids).toEqual(["a", "c", "d"]);
   });
 
+  it("防晒涂法在早晨和日间，睑缘清洗在早晨和晚间", () => {
+    const scheduled = [
+      makeCard("sunscreen", { slot: ["morning", "daytime"] }),
+      makeCard("eyelid", { slot: ["morning", "evening"] }),
+    ];
+    const routine = ["sunscreen", "eyelid"];
+    expect(todaysCards(scheduled, routine, "morning").map((c) => c.id)).toEqual(routine);
+    expect(todaysCards(scheduled, routine, "daytime").map((c) => c.id)).toEqual(["sunscreen"]);
+    expect(todaysCards(scheduled, routine, "evening").map((c) => c.id)).toEqual(["eyelid"]);
+    expect(starterPack(scheduled)).toEqual(["eyelid", "sunscreen"]);
+  });
+
   it("疾病卡即使在日程里也不进今天（D8）", () => {
     expect(todaysCards(cards, ["e"], "morning").map((c) => c.id)).toEqual([]);
   });

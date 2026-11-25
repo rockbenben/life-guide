@@ -139,7 +139,7 @@ cards:
     status: reviewed
     source:
       anchor: '美容用的 12 个穴位'
-    slot: anytime
+    slot: [ morning, daytime, evening ]
     remind:
       text: '第一次不妨只做基础的 4 个穴位：太阳、颧髎、颊车、翳风，对着镜子边看边按。'
       quote:
@@ -187,15 +187,15 @@ cards:
         quote: '不痛的时候也该按'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: dfe496d6618d7737
+      date: 2026-11-25
+      hash: c17c670e81826d2d
     name: 先按美容基础 4 穴
 
   - id: beauty-add-eight-points
     status: draft
     source:
       anchor: '美容用的 12 个穴位'
-    slot: anytime
+    slot: [ morning, daytime, evening ]
     remind:
       text: '完成基础 4 个后，再加百会、上星、攒竹、巨髎、风池、完骨、肺、神门这 8 个，凑齐完整版。'
       quote:

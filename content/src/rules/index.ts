@@ -534,15 +534,16 @@ export const r16SlotGrounded: Rule = (ctx) => {
     if (card.status !== "draft") continue;
     const slot = card.slot;
     if (!slot || slot === "anytime") continue;
-    const ev = hasBandEvidence(card, ctx.source, slot);
-    if (ev.ok) continue;
+    const bands = typeof slot === "string" ? [slot] : slot;
+    const unsupported = bands.filter((band) => !hasBandEvidence(card, ctx.source, band).ok);
+    if (!unsupported.length) continue;
     out.push({
       rule: "R16",
       level: "warning",
       file: ctx.file,
       cardId: card.id,
       path: "slot",
-      message: `slot=${slot}，但这张卡所在的小节里找不到「${SLOT_LABELS[slot]}」的说法 —— 拿不准就填 anytime`,
+      message: `这张卡所在的小节里找不到「${unsupported.map((band) => SLOT_LABELS[band]).join("、")}」的说法，请核对原文`,
     });
   }
   return out;

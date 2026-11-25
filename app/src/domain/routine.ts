@@ -10,6 +10,7 @@
  */
 
 import type { Segment } from "./segments.ts";
+import type { CardSlot } from "../../../schema/slots.ts";
 
 export type Mode = "normal" | "busy" | "travel" | "sick";
 
@@ -96,7 +97,7 @@ export interface Card {
    */
   name?: string;
   review?: { by: string; date: string; hash: string } | null;
-  slot?: "morning" | "daytime" | "evening" | "anytime";
+  slot?: CardSlot;
   images?: string[];
   /** 构建产物里带上的文章信息；App 靠 articleKind 区分疾病卡 */
   articlePath?: string;

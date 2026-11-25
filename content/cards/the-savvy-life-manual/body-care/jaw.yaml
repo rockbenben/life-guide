@@ -11,7 +11,7 @@ cards:
     status: reviewed
     source:
       anchor: "下颌肌肉按摩"
-    slot: anytime
+    slot: [ morning, evening ]
     images:
       - "https://img.newzone.top/2024-10-17-09-24-55.png?imageMogr2/format/webp"
     remind:
@@ -67,8 +67,8 @@ cards:
         quote: "如果不适或疼痛已经影响日常生活，建议到牙科或口腔外科就诊，其中也有日本颞下颌关节学会认定的指导医、专科医、认定医，多数都道府县都有，可以自行检索。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 783580d18054e8db
+      date: 2026-11-25
+      hash: d9bc3dc5d98a7563
     name: 咬肌按摩 10 秒
   - id: chin-ball-exhale-press
     status: reviewed

@@ -53,7 +53,8 @@ import {
 import { mergeAudits, renderReport, summarize } from "./audit/report.ts";
 import { auditMatches, readAuditState, writeAuditState } from "./audit/state.ts";
 import { enrichIssues } from "./audit/enrich.ts";
-import { judgeCard, SLOT_LABELS, type Slot } from "./slot.ts";
+import { judgeCard } from "./slot.ts";
+import { cardSlotLabel } from "../../schema/slots.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const CONTENT = path.join(ROOT, "content");
@@ -913,7 +914,6 @@ function cmdSlotCheck(): number {
   ];
   let total = 0;
   let diff = 0;
-  const diffs: string[] = [];
 
   for (const l of loaded) {
     // 疾病类不许有 slot（R10），不查
@@ -931,17 +931,14 @@ function cmdSlotCheck(): number {
     out.push("| 卡 | 现状 | 建议 | 依据 |");
     out.push("| --- | --- | --- | --- |");
     for (const r of rows) {
-      const mark = r.current === r.proposed ? "" : " ⚠";
+      const current = cardSlotLabel(r.current);
+      const proposed = cardSlotLabel(r.proposed);
+      const mark = current === proposed ? "" : " ⚠";
       out.push(
-        `| \`${r.cardId}\` | ${SLOT_LABELS[r.current]} | ${SLOT_LABELS[r.proposed]}${mark} | ${r.reason} |`,
+        `| \`${r.cardId}\` | ${current} | ${proposed}${mark} | ${r.reason} |`,
       );
       for (const e of r.evidence) out.push(`| | | | ↳ ${e.slice(0, 60)} |`);
-      if (r.current !== r.proposed) {
-        diff++;
-        diffs.push(
-          `${l.data.article} · ${r.cardId}：${SLOT_LABELS[r.current]} → ${SLOT_LABELS[r.proposed]}（${r.reason}）`,
-        );
-      }
+      if (mark) diff++;
     }
     out.push("");
   }
@@ -953,13 +950,13 @@ function cmdSlotCheck(): number {
   for (const l of loaded) {
     for (const c of l.data.cards) {
       if (l.data.kind === "condition") continue;
-      const k = c.slot ?? "anytime";
+      const k = cardSlotLabel(c.slot);
       bySlot[k] = (bySlot[k] ?? 0) + 1;
     }
   }
   console.log(`\n时段检查：${total} 张卡`);
   console.log(
-    `  现状：${Object.entries(bySlot).map(([k, v]) => `${SLOT_LABELS[k as Slot] ?? k} ${v}`).join(" · ")}`,
+    `  现状：${Object.entries(bySlot).map(([k, v]) => `${k} ${v}`).join(" · ")}`,
   );
   console.log(`  建议与现状不同：${diff} 张`);
   console.log(`报告：${path.relative(ROOT, reportPath).replace(/\\/g, "/")}`);

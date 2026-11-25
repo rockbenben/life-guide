@@ -18,7 +18,7 @@ cards:
     name: "每天 25g 巧克力"
     source:
       anchor: '巧克力：每天 25g，把它当调味料用'
-    slot: anytime
+    slot: [ morning, daytime, evening ]
     remind:
       text: '每天吃 5 颗（25g），早、昼、晚分三次吃，并小口小口地慢慢吃。'
       quote:
@@ -43,9 +43,9 @@ cards:
         quote:
           - '「巧克力要小口小口地慢慢吃」——这才是重点。'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: 8fffe1e35b3290b5
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 20b61faeca8da8af
   - id: chocolate-seed-tempering
     status: reviewed
     name: "混入种子调温"

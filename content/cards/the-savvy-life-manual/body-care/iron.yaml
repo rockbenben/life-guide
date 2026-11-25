@@ -47,7 +47,7 @@ cards:
     source:
       anchor: '每天补 3mg：一张可以照着点的铁活卡'
     # 原文是「吃饭时把主食换成高铁版本」加下午加餐 —— 跟着三餐走，不落某一段。
-    slot: anytime
+    slot: [ morning, daytime, evening ]
     remind:
       text: '早餐和晚餐把白米饭换成糙米饭，下午加餐吃烤红薯。'
       quote:
@@ -90,9 +90,9 @@ cards:
           - '帮非血红素铁吸收'
           - '吃绿卡食物时配一张黄卡最划算'
     review:
-      by: benson
-      date: 2026-10-21
-      hash: c5b088405a012b0b
+      by: AI（作者授权代签）
+      date: 2026-11-25
+      hash: 6696f33f596dfe65
 
   - id: iron-recommended-intake
     status: reviewed

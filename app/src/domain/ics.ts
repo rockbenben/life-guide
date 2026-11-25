@@ -12,6 +12,7 @@
 import type { Card } from "./routine.ts";
 import { cardName } from "./lines.ts";
 import { dayOf } from "./day.ts";
+import { matchesCardSlot } from "../../../schema/slots.ts";
 import {
   describeReminder,
   nextOccurrence,
@@ -159,7 +160,7 @@ export function buildIcs(opts: IcsOptions): string {
     const day = dayOf(start.getTime());
     const ids = (opts.routine ?? []).filter((id) => {
       const c = cardsById.get(id);
-      return c && (!c.slot || c.slot === "anytime" || c.slot === slot);
+      return c && matchesCardSlot(c.slot, slot);
     });
     return (
       ids.length > 0 &&

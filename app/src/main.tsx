@@ -7,7 +7,7 @@ import { Today, type TodayFocusRequest } from "./ui/Today.tsx";
 import { buildFormerMap } from "./domain/former.ts";
 import type { Card } from "./domain/routine.ts";
 import { variantAvailability } from "./domain/routine.ts";
-import { SWITCHABLE_SLOTS, type Slot } from "./domain/day.ts";
+import { isDaySlot } from "../../schema/slots.ts";
 import type { ManualArticle, ManualIndexEntry } from "./domain/manual.ts";
 import { getSetting, updateSetting, initClock } from "./data/db.ts";
 import { useRoutine } from "./data/useRoutine.ts";
@@ -303,10 +303,7 @@ export function App() {
   // 点击提醒通知（桌面端 / 手机端）→ 直达对应时段或卡片
   useEffect(() => {
     return onReminderClick((target) => {
-      const slot =
-        target.slot && (SWITCHABLE_SLOTS as string[]).includes(target.slot)
-          ? (target.slot as Slot)
-          : undefined;
+      const slot = isDaySlot(target.slot) ? target.slot : undefined;
       goTab("today");
       if (slot || target.cardId) {
         setTodayFocus({ slot, cardId: target.cardId, nonce: Date.now() });

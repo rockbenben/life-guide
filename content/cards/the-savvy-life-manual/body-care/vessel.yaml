@@ -25,8 +25,7 @@ cards:
     name: "做血管拉伸改善硬化"
     source:
       anchor: "血管拉伸术"
-    # 早晚各一轮，单一时段装不下，放 anytime。
-    slot: anytime
+    slot: [ morning, evening ]
 
     remind:
       text: "早晚各做一轮血管拉伸：5 个动作、两足各 2 回、每次 30 秒，动作之间休息约 30 秒"
@@ -165,5 +164,5 @@ cards:
         quote: "除了这套拉伸，每天做 30 分钟有氧运动（如快走）同样能促进血液循环。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 5334b08469d4b56f
+      date: 2026-11-25
+      hash: 1ff4c94084ae451b

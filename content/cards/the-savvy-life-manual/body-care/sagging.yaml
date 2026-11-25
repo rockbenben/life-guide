@@ -17,7 +17,7 @@ cards:
     status: reviewed
     source:
       anchor: "四个动作，每天早晚各一次"
-    slot: anytime
+    slot: [ morning, evening ]
     remind:
       text: "开始前先涂面霜，按下列动作顺着立毛筋的走向向上提拉；整套动作每天早晚各做 1 次，目标为连续做 4 周。"
       quote:
@@ -65,8 +65,8 @@ cards:
         quote: "从锁骨出发向上提拉至颞部，同时用另一只手向下延伸。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-31
-      hash: 128f130899ec3880
+      date: 2026-11-25
+      hash: 3a4e3db90d3223e8
     name: 每天早晚各做一次面部提拉
   - id: stretch-safety-check
     status: reviewed

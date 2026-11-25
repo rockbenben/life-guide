@@ -43,8 +43,7 @@ cards:
     name: "轻洗睫毛根部给眼睛补油"
     source:
       anchor: "睑缘清洗：每天 10 秒"
-    # 原文写的是「早晚各一次」，早晚都做，所以不固定到某个时段。
-    slot: anytime
+    slot: [ morning, evening ]
 
     remind:
       text: "每天 10 秒、早晚各一次、连续做 2 周"
@@ -99,8 +98,8 @@ cards:
         quote: "觉得还是干涩，就再加50℃ 热敷"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-28
-      hash: faca5f7bd1f5daf3
+      date: 2026-11-25
+      hash: 1b11dc572307518b
     variants:
       busy:
         include:

@@ -643,6 +643,17 @@ describe("R16 时段要有原文依据", () => {
     expect(f.filter((x) => x.rule === "R16")).toEqual([]);
   });
 
+  it("草稿卡列了多个时段时，逐段检查依据", () => {
+    const ctx = makeCtx({
+      article: "x.md",
+      kind: "practice",
+      coverage: "partial",
+      cards: [withSlot(["morning", "daytime", "evening"])],
+    });
+    ctx.source = parseMarkdown("## 动作\n\n每天早晚各做一次。");
+    expect(r16SlotGrounded(ctx)).toMatchObject([{ rule: "R16", message: expect.stringContaining("「日间」") }]);
+  });
+
   it("签过字的卡不查：时段是人的判断，R12 守着改动的路径", () => {
     const f = r16SlotGrounded(
       makeCtx({

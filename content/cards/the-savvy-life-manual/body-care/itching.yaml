@@ -16,7 +16,7 @@ cards:
     name: "用 3T 涂法涂保湿剂"
     source:
       anchor: "越痒越想挠？3T 涂法压住伸展的痒神经"
-    slot: anytime
+    slot: [ morning, evening ]
     remind:
       text: "用足量的保湿剂，每个部位涂 30 回，一天 2 次。"
       quote:
@@ -39,14 +39,14 @@ cards:
           - "它不是「多涂点试试看」，而是每天固定执行的一套手法。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: af507676ceca3569
+      date: 2026-11-25
+      hash: 6860ea0314ad6a7b
 
   - id: three-t-amount-and-technique
     status: reviewed
     source:
       anchor: "3T 涂法：量、手法、频率"
-    slot: anytime
+    slot: [ morning, evening ]
     remind:
       text: "按部位用足量，并把 30 回涂开动作做得缓慢轻柔。"
       quote:
@@ -123,8 +123,8 @@ cards:
         quote: "激烈揉搓是禁忌；特应性皮炎（アトピー性皮膚炎）的人有可能因此恶化，严禁搓揉。"
     review:
       by: AI（作者授权代签）
-      date: 2026-10-24
-      hash: b7eb8ea051d04e11
+      date: 2026-11-25
+      hash: fd3ed551c8c89062
     name: 按部位取足量保湿剂
 
   - id: control-scratch-cycle

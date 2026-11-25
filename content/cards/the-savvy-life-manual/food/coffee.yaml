@@ -14,7 +14,7 @@ cards:
     name: "控制咖啡量与饮用时间"
     source:
       anchor: '健康力：绿原酸、肝功能，以及「3 杯」这个数字'
-    slot: anytime
+    slot: [ morning, daytime ]
     remind:
       text: '按建议控制黑咖啡的饮用量和饮用时机'
       quote:
@@ -54,8 +54,8 @@ cards:
           quote: '中学生以下、孕妇——咖啡因影响大，建议压到一天 1 杯；'
     review:
       by: AI（作者授权代签）
-      date: 2026-10-28
-      hash: 97c7aaea7458a11e
+      date: 2026-11-25
+      hash: 70ec76a75c0046f2
     variants:
       busy:
         include:

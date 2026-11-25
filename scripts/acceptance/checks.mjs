@@ -1427,10 +1427,7 @@ export async function checkCardCollapse({ browser, baseURL }) {
  *   · `brush-teeth` —— 时长未知 → 正计时
  *   · `eyelid-clean` —— 原文给了 10 秒 → 用来验「到点」
  *
- * **三张都必须挂在「随时」段**：今天页只显示当前时段的卡（早/日/晚各不同），
- * 而**跑验收的时间不确定** —— 本地是东八区、CI 跑在 UTC，同一段代码在两处
- * 看到的卡不是同一批（2026-10-30 实测：本地 18 点看到晚间卡，CI 10 点看到
- * 早晨卡，晚间那张就找不到了）。「随时」的卡在哪个时段都在，才稳。
+ * 固定走早晨清单，睑缘清洗只在早晚显示。
  */
 export async function checkTimer({ browser, baseURL }) {
   const context = await browser.newContext({ viewport: { width: 1180, height: 900 } });
@@ -1448,7 +1445,7 @@ export async function checkTimer({ browser, baseURL }) {
   };
 
   try {
-    await page.goto(baseURL + "/", { waitUntil: "load" });
+    await page.goto(baseURL + "/?slot=morning", { waitUntil: "load" });
     await waitForCards(page);
     await seedToday(page);
 
@@ -1582,8 +1579,7 @@ export async function checkTimer({ browser, baseURL }) {
  * 血管拉伸那张卡的总时长是 7 分钟（两足各 2 回 + 组间休息），
  * 每个动作本身只保持 30 秒 —— 只看总数，30 秒一组的节奏就丢了。
  *
- * **用哪张卡**：`vascular-stretch`（随时段，任何时段都在）——
- * 5 个动作各 30 秒，够走完两步。
+ * 使用早晨清单里的 `vascular-stretch`，5 个动作各 30 秒。
  */
 export async function checkStepTimer({ browser, baseURL }) {
   const context = await browser.newContext({ viewport: { width: 1180, height: 900 } });
@@ -1596,7 +1592,7 @@ export async function checkStepTimer({ browser, baseURL }) {
     normalize(await card.locator(".lg-steptimer-num").first().innerText());
 
   try {
-    await page.goto(baseURL + "/", { waitUntil: "load" });
+    await page.goto(baseURL + "/?slot=morning", { waitUntil: "load" });
     await waitForCards(page);
     await seedToday(page);
     await setRoutine(page, ["vascular-stretch"]);

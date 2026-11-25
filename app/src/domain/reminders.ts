@@ -21,6 +21,7 @@ import type { Card } from "./routine.ts";
 import type { Cadence } from "./cadence.ts";
 import { dayOf, localDate } from "./day.ts";
 import { cardName, displayNames } from "./lines.ts";
+import { firstCardSlot, matchesCardSlot, type CardSlot } from "../../../schema/slots.ts";
 
 export type ReminderMode = "daily" | "weekly" | "interval" | "once";
 
@@ -107,10 +108,11 @@ export function cardReminderId(cardId: string): string {
 }
 
 /** 新建一条卡片提醒时给的默认时刻：按这张卡属于哪一段来。 */
-export function defaultTimeForSlot(slot?: string): string {
-  if (slot === "morning") return "07:00";
-  if (slot === "daytime") return "12:00";
-  if (slot === "evening") return "21:00";
+export function defaultTimeForSlot(slot?: CardSlot): string {
+  const first = firstCardSlot(slot);
+  if (first === "morning") return "07:00";
+  if (first === "daytime") return "12:00";
+  if (first === "evening") return "21:00";
   return "09:00";
 }
 
@@ -263,7 +265,7 @@ export function reminderSuggestion(
   for (const id of routine) {
     const c = byId.get(id);
     if (!c) continue;
-    if (c.slot && c.slot !== "anytime" && c.slot !== slot) continue;
+    if (!matchesCardSlot(c.slot, slot)) continue;
     if (skippedIds.has(id)) {
       skippedHere++;
       continue;
@@ -405,7 +407,7 @@ export function buildSpecs(
       ? []
       : routine.filter((id) => {
           const c = cards.find((x) => x.id === id);
-          return c && (!c.slot || c.slot === "anytime" || c.slot === slot);
+          return c && matchesCardSlot(c.slot, slot);
         });
 
     /**

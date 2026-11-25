@@ -24,7 +24,7 @@ import { filterByMode, skipped } from "../domain/routine.ts";
 import { cardLines, doseValueText, NAME_MAX } from "../domain/lines.ts";
 import { matchSegments } from "../domain/segments.ts";
 import type { Segment } from "../domain/segments.ts";
-import { slotLabel } from "../domain/day.ts";
+import { cardSlotLabel } from "../../../schema/slots.ts";
 import { stepTimings } from "../domain/timer.ts";
 import { tagText } from "../domain/conditions.ts";
 import { NOTICE_LABELS, isConditionCard, plainText, sortNotices, urgentNotices } from "../domain/notices.ts";
@@ -292,8 +292,7 @@ export function CardView({
   // 疾病知识不是「今天要做的事」：左边那一栏写「知识」，不写时段 ——
   // 「随时」挂在一条知识上读着像「随时可以做这条知识」。
   const conditionCard = isConditionCard(card);
-  const slotText =
-    !conditionCard && card.slot && card.slot !== "anytime" ? slotLabel(card.slot) : "";
+  const slotText = cardSlotLabel(card.slot);
   // 新提醒的默认模式跟着这张卡的频率：周卡别一上来就每天响。
   const reminderDefaults = defaultReminderFor(cadence ?? "daily");
   // 被截断的半句要在展开态读得到（D2）
@@ -306,7 +305,7 @@ export function CardView({
     <article class="lg-card" data-card-unit={card.id} data-readonly={readOnly ? "true" : undefined}>
       <div class="lg-row" data-done={done ? "true" : "false"}>
         <div class="lg-when">
-          {conditionCard ? "知识" : slotText || "随时"}
+          {conditionCard ? "知识" : slotText}
           {/* 今天不做的卡不该再摆一个时长：那读起来像「要做 30 分钟」 */}
           {conditionCard ? null : isSkipped ? (
             <span class="lg-dur" data-state="mode">
@@ -581,7 +580,7 @@ export function CardView({
             {conditionCard ? null : (
               <>
                 <dt>时段</dt>
-                <dd>{slotText || "随时"}</dd>
+                <dd>{slotText}</dd>
               </>
             )}
             {!readOnly && cadence && onCadenceChange ? (

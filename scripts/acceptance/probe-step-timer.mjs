@@ -60,7 +60,7 @@ async function setRoutine(ids) {
   await page.waitForTimeout(350);
 }
 
-await page.goto(`http://localhost:${PORT}/`, { waitUntil: "load" });
+await page.goto(`http://localhost:${PORT}/?slot=morning`, { waitUntil: "load" });
 await waitForCards(page);
 await seedToday(page);
 

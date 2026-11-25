@@ -10,6 +10,7 @@ import path from "node:path";
 import type { ValidateFunction } from "ajv";
 
 import { parse as parseYaml } from "yaml";
+import type { CardSlot } from "../../../schema/slots.ts";
 
 // ajv / ajv-formats 是 CJS 包，但 .d.ts 写成 ESM 风格（export default）。
 // NodeNext 下 TS 会把默认导出算成命名空间类型，而运行时 module.exports 才是类本身。
@@ -48,7 +49,7 @@ export interface Card {
   /** 屏上显示的动作名（≤16 字）。不填就用原文小节名 */
   name?: string;
   review?: { by: string; date: string; hash: string } | null;
-  slot?: "morning" | "daytime" | "evening" | "anytime";
+  slot?: CardSlot;
   images?: string[];
   remind: { text: string; quote: string | string[] };
   effect?: { text: string; quote: string | string[] } | null;
