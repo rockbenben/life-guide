@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { registerSW } from "virtual:pwa-register";
 
 import { Today, type TodayFocusRequest } from "./ui/Today.tsx";
+import { useConditions } from "./ui/Conditions.tsx";
 import { buildFormerMap } from "./domain/former.ts";
 import type { Card } from "./domain/routine.ts";
 import { variantAvailability } from "./domain/routine.ts";
@@ -127,6 +128,7 @@ export function App() {
    * 不然它们还摆着旧值，用户改一下就把刚导入的那份盖掉了。
    */
   const [dataEpoch, setDataEpoch] = useState(0);
+  const conditions = useConditions(dataEpoch + reloadKey);
   /** 点提醒通知或托盘快捷入口时，把今天页落到对应时段或展开对应卡片 */
   const [todayFocus, setTodayFocus] = useState<TodayFocusRequest | null>(null);
   /** Ctrl+K / `/` 快捷搜索手册时递增，聚焦搜索框 */
@@ -273,14 +275,14 @@ export function App() {
 
   // 排程：内容变了（换了卡、改了次序、改了时刻）就重排一次
   useEffect(() => {
-    if (!allCards.length) return;
-    const specs = buildSpecs(allCards, routine.ids, reminders, new Date(), routine.skipped);
+    if (!allCards.length || !conditions.ready || !routine.ready) return;
+    const specs = buildSpecs(allCards, routine.ids, reminders, new Date(), routine.skipped, conditions.mode);
     let current = true;
     void schedule(specs, () => setTick((t) => t + 1)).then((scheduled) => {
       if (current && scheduled !== undefined) setScheduleFailed(!scheduled);
     });
     return () => { current = false; };
-  }, [allCards, routine.ids, routine.skipped, reminders, tick]);
+  }, [allCards, routine.ready, routine.ids, routine.skipped, conditions.ready, conditions.mode, reminders, tick]);
 
   /** 改了提醒：存起来 + 立刻重排 */
   const changeReminders: ChangeReminders = async (update) => {
@@ -507,22 +509,23 @@ export function App() {
             原来下面还会摆「今天这一屏是空的 · 你把动作都移出去了」——
             用户什么都没做，却告诉他「你把动作都移出去了」，那是冤枉人。
           */}
-          {error ? (
+          {error || conditions.loadError ? (
             <div class="lg-shell">
-              <p class="lg-alert-error">内容没加载出来。</p>
-              <p class="lg-pool">可能是网络断了。点「重试」再试一次。</p>
+              <p class="lg-alert-error">{conditions.loadError ? "没能读取本机的模式和个人情况。" : "内容没加载出来。"}</p>
+              {error && !conditions.loadError ? <p class="lg-pool">可能是网络断了。点「重试」再试一次。</p> : null}
               <div class="lg-btn-row" style="margin-top:12px">
                 <button class="lg-btn" onClick={() => setReloadKey((k) => k + 1)}>
                   重试
                 </button>
               </div>
               {/* 技术细节给开发者看（普通用户不看这一行） */}
-              <p class="lg-pool" style="font-size:var(--lg-t1)">{error}</p>
+              <p class="lg-pool" style="font-size:var(--lg-t1)">{conditions.loadError ?? error}</p>
             </div>
           ) : tab === "today" ? (
             <Today
+              cond={conditions}
               cards={allCards}
-              loading={loading}
+              loading={loading || !conditions.ready}
               routine={routine}
               reminders={reminders}
               onRemindersChange={changeReminders}
@@ -538,10 +541,12 @@ export function App() {
             />
           ) : tab === "manual" ? (
             <Manual
+              mode={conditions.mode}
+              userTags={conditions.tags}
               articles={articles}
               index={manualIndex}
               cards={allCards}
-              loading={loading}
+              loading={loading || !conditions.ready}
               manualState={manualState}
               error={manualError}
               path={manualPath}
@@ -568,6 +573,7 @@ export function App() {
             />
           ) : (
             <Settings
+              cond={conditions}
               cards={allCards}
               reminders={reminders}
               onRemindersChange={changeReminders}

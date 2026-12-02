@@ -17,9 +17,9 @@
  * 「下一次是哪一刻」只有这一处算法（nextOccurrence）：桌面端、手机端、浏览器
  * 都从这里取时刻，主进程不另写一份日期算法（D7：推算 ≠ 原文，规则也别分叉）。
  */
-import { canJoinRoutine, type Card } from "./routine.ts";
+import { canJoinRoutine, skipped as skippedInMode, type Card, type Mode } from "./routine.ts";
 import type { Cadence } from "./cadence.ts";
-import { dayOf, localDate } from "./day.ts";
+import { dayOf, localDate, utcFromLocalDate } from "./day.ts";
 import { cardName, displayNames } from "./lines.ts";
 import { firstCardSlot, matchesCardSlot, type CardSlot, type DaySlot } from "../../../schema/slots.ts";
 import { sortedCopy } from "./array.ts";
@@ -158,10 +158,11 @@ export function parseTime(time: string): { hour: number; minute: number } | null
   return { hour, minute };
 }
 
-function atTime(day: Date, time: string): Date {
-  const t = parseTime(time);
+function atTime(day: Date, time: { hour: number; minute: number }, daysLater = 0): Date {
   const d = new Date(day.getTime());
-  d.setHours(t?.hour ?? 0, t?.minute ?? 0, 0, 0);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + daysLater);
+  d.setHours(time.hour, time.minute, 0, 0);
   return d;
 }
 
@@ -176,25 +177,22 @@ export function nextOccurrence(reminder: Reminder, from: Date): Date | null {
 
   if (reminder.mode === "once") {
     if (!reminder.date) return null;
-    const d = atTime(new Date(`${reminder.date}T00:00:00`), reminder.time);
+    const d = atTime(new Date(`${reminder.date}T00:00:00`), t);
     if (Number.isNaN(d.getTime())) return null;
     return d.getTime() > from.getTime() ? d : null;
   }
 
   if (reminder.mode === "daily") {
-    const d = atTime(from, reminder.time);
-    if (d.getTime() <= from.getTime()) d.setDate(d.getDate() + 1);
-    return d;
+    const d = atTime(from, t);
+    return d > from ? d : atTime(from, t, 1);
   }
 
   if (reminder.mode === "weekly") {
     const days = (reminder.days ?? []).filter((d) => d >= 0 && d <= 6);
     if (!days.length) return null;
     for (let i = 0; i < 8; i++) {
-      const day = new Date(from.getTime());
-      day.setDate(day.getDate() + i);
-      const d = atTime(day, reminder.time);
-      if (days.includes(day.getDay()) && d.getTime() > from.getTime()) return d;
+      const d = atTime(from, t, i);
+      if (days.includes(d.getDay()) && d > from) return d;
     }
     return null;
   }
@@ -204,19 +202,13 @@ export function nextOccurrence(reminder: Reminder, from: Date): Date | null {
   const step = intervalDayCount(reminder.everyDays);
   const anchor = reminder.date ? new Date(`${reminder.date}T00:00:00`) : new Date(from.getTime());
   if (Number.isNaN(anchor.getTime())) return null;
-  const d = atTime(anchor, reminder.time);
-  // 锚点那天的时刻可能还没到，也可能早过了 —— 往前推若干个间隔直到落在 now 之后。
-  //
-  // 步数**不能设上限**：起始日选在很久以前时（例如「每隔 1 天」从六年前开始），
-  // 推不满上限就会掉出循环、返回 null —— 提醒就此静默消失，界面上还摆着它。
-  // 步长至少是 1 天，循环自己会停。
-  while (d.getTime() <= from.getTime()) {
-    d.setDate(d.getDate() + step);
-    // 步子大到日期都装不下（例如手输了一个九位数）：别把坏日期传下去
-    // （下游 toISOString 会抛 RangeError，整轮排程就废了）
-    if (Number.isNaN(d.getTime())) return null;
-  }
-  return d;
+  // 按本地日历直接定位当前周期。跳时当天 02:30 可能变为 03:30，
+  // 所以下一次仍要从设定的时分构造。
+  const elapsedDays = (utcFromLocalDate(from).getTime() - utcFromLocalDate(anchor).getTime()) / 86_400_000;
+  const offset = Math.max(0, Math.floor(elapsedDays / step)) * step;
+  const candidate = atTime(anchor, t, offset);
+  const next = candidate > from ? candidate : atTime(anchor, t, offset + step);
+  return Number.isFinite(next.getTime()) ? next : null;
 }
 
 /**
@@ -266,22 +258,35 @@ export function reminderSuggestion(
   slot: string,
   skippedIds: ReadonlySet<string> = new Set(),
 ): string {
-  const byId = new Map(cards.map((c) => [c.id, c]));
-  const names = displayNames(cards);
-  const out: string[] = [];
-  let skippedHere = 0;
+  const { active } = slotReminderCards(new Map(cards.map((c) => [c.id, c])), routine, slot, "normal");
+  return slotSuggestion(active, displayNames(cards), skippedIds);
+}
+
+/** 模式暂停一直持续到用户切换模式；手动跳过只影响某一天。 */
+export function slotReminderCards<T extends Pick<Card, "slot" | "articleKind" | "recipe" | "variants">>(
+  byId: ReadonlyMap<string, T>, routine: string[], slot: string, mode: Mode,
+) {
+  const active: T[] = [];
+  let hasPaused = false;
   for (const id of routine) {
     const c = byId.get(id);
-    if (!c || !canJoinRoutine(c)) continue;
-    if (!matchesCardSlot(c.slot, slot)) continue;
-    if (skippedIds.has(id)) {
-      skippedHere++;
-      continue;
-    }
-    out.push(shortName(names.get(c.id) ?? cardName(c)));
+    if (!c || !canJoinRoutine(c) || !matchesCardSlot(c.slot, slot)) continue;
+    if (skippedInMode(c, mode)) hasPaused = true;
+    else active.push(c);
   }
+  return { active, allPaused: hasPaused && !active.length };
+}
+
+/** 锁屏和日历可能在用户换档后才看到，分人群卡只提示打开查看。 */
+export function reminderCardName(card: Pick<Card, "segments">, name: string): string {
+  return card.segments?.length ? "按个人情况选择的动作" : name;
+}
+
+function slotSuggestion(cards: Card[], names: Map<string, string>, skippedIds: ReadonlySet<string>): string {
+  const out = cards.filter((c) => !skippedIds.has(c.id))
+    .map((c) => shortName(reminderCardName(c, names.get(c.id) ?? cardName(c))));
   if (!out.length) {
-    return skippedHere
+    return cards.length
       ? "这一段今天都标了不做"
       : "这一段没有安排动作 —— 打开看看";
   }
@@ -400,23 +405,21 @@ export function buildSpecs(
   reminders: Reminder[],
   now: Date,
   skipped: Record<string, string> = {},
+  mode: Mode = "normal",
 ): ReminderSpec[] {
   const out: ReminderSpec[] = [];
   const names = displayNames(cards);
+  const byId = new Map(cards.map((c) => [c.id, c]));
   for (const r of reminders) {
     if (!r.on) continue;
-    const card = r.cardId ? cards.find((c) => c.id === r.cardId) : null;
-    if (r.cardId && (!card || !canJoinRoutine(card))) continue;
+    const card = r.cardId ? byId.get(r.cardId) : null;
+    if (r.cardId && (!card || !canJoinRoutine(card) || skippedInMode(card, mode))) continue;
 
     /** 整段提醒落在哪一段；绑在卡上的提醒不用它。 */
     const slot = r.slot ?? "morning";
     /** 这一段（含「随时」）在日常里的卡。 */
-    const slotIds = card
-      ? []
-      : routine.filter((id) => {
-          const c = cards.find((x) => x.id === id);
-          return c && canJoinRoutine(c) && matchesCardSlot(c.slot, slot);
-        });
+    const group = card ? { active: [], allPaused: false } : slotReminderCards(byId, routine, slot, mode);
+    if (group.allPaused) continue;
 
     /**
      * 这一次要不要跳：
@@ -429,8 +432,8 @@ export function buildSpecs(
     const isSkippedAt = (d: Date): boolean => {
       const day = dayOf(d.getTime());
       if (card) return skipped[card.id] === day;
-      if (!slotIds.length) return false;
-      return slotIds.every((id) => skipped[id] === day);
+      if (!group.active.length) return false;
+      return group.active.every((c) => skipped[c.id] === day);
     };
 
     const raw = occurrences(r, now, 3);
@@ -445,16 +448,15 @@ export function buildSpecs(
         .filter(([, date]) => date === occurrenceDay)
         .map(([id]) => id),
     );
+    const title = card ? reminderCardName(card, names.get(card.id) ?? cardName(card)) : reminderTitle(r);
     const body = card
-      ? `该做了：${names.get(card.id) ?? cardName(card)}`
-      : reminderSuggestion(cards, routine, slot, skippedForOccurrence);
+      ? (card.segments?.length ? "打开卡片查看当前做法。" : `该做了：${title}`)
+      : slotSuggestion(group.active, names, skippedForOccurrence);
     out.push({
       id: r.id,
       at: times[0].toISOString(),
       // 卡改名后通知标题也要跟着改名；r.label 只是创建时的快照
-      title: card
-        ? (names.get(card.id) ?? cardName(card))
-        : reminderTitle(r),
+      title,
       body,
       rule: r,
       after: times.slice(1).map((d) => d.toISOString()),

@@ -110,12 +110,18 @@ describe("模式版本", () => {
   it("生病跳过的卡不再摆原卡时长", () => {
     const card = makeCard({
       duration: { basis: "quote", sec: 1800, quote: "每天 30 分钟" },
+      dose: [{ value: 3, unit: "次", what: "原动作次数" }],
       variants: { sick: { skip: true } },
     });
     const html = viewMode(card, "sick", false);
     expect(html).toMatch(/class="lg-dur" data-state="mode">今天不做</);
     expect(html.match(/class="lg-dur"/g)).toHaveLength(1);
     expect(html).not.toContain('class="lg-modeflag"');
+    const open = viewMode(card, "sick", true);
+    expect(open).toContain(STOP);
+    for (const text of ["原动作次数", "用温水浸湿棉片", "每天清洗睑缘", "开始倒计时", "开始正计时"]) {
+      expect(open).not.toContain(text);
+    }
   });
 });
 
@@ -209,6 +215,20 @@ describe("R11：stop 级禁忌在收起态可见", () => {
     expect(html).toContain(INFO);
   });
 
+  it("遵医嘱的条件在收起时可读，展开时在剂量和步骤之前", () => {
+    const text = "请先与主治医生确认";
+    const card = makeCard({
+      cautions: [{ level: "with-doctor", text }],
+      dose: [{ value: 3, unit: "次", what: "动作次数" }],
+    });
+    expect(view(card, false)).toContain(text);
+    const open = view(card, true);
+    expect(open).toContain("遵医嘱");
+    expect(open.indexOf(text)).toBeGreaterThan(-1);
+    expect(open.indexOf(text)).toBeLessThan(open.indexOf("lg-dose-section"));
+    expect(open.indexOf(text)).toBeLessThan(open.indexOf("lg-step-section"));
+  });
+
   it("命中人群分档时，卡片自己的 stop 禁忌不能丢", () => {
     // 分档换的是动作，安全信息不跟着换 —— 换了动作之后那条禁忌依然成立。
     const card = makeCard({
@@ -246,6 +266,8 @@ describe("R11：stop 级禁忌在收起态可见", () => {
     const card = makeCard({
       remind: { text: "踮起脚尖再快速落下，每天 50 次", quote: "踮起脚尖再快速落下，每天 50 次" },
       dose: [{ value: 50, unit: "次", what: "踮脚次数", quote: "每天 50 次" }],
+      duration: { basis: "quote", sec: 90, quote: "90 秒" },
+      effect: { text: "默认动作的效果" },
       segments: [
         {
           id: "bone-senior",
@@ -265,6 +287,28 @@ describe("R11：stop 级禁忌在收起态可见", () => {
     expect(expandedHtml).toContain("每侧 10 次");
     expect(expandedHtml).not.toContain("踮脚次数");
     expect(expandedHtml).not.toContain("每天 50 次");
+    expect(expandedHtml).not.toContain("默认动作的效果");
+    expect(expandedHtml).not.toContain("开始倒计时");
+    expect(expandedHtml).toContain("开始正计时");
+    expect(view(card, true)).toContain("开始倒计时");
+  });
+
+  it("同时符合两档时保留两档禁忌，动作、剂量和计时等读原文确认", () => {
+    const card = makeCard({
+      name: "默认动作 50 次",
+      duration: { basis: "quote", sec: 90 },
+      segments: [
+        { id: "one", when: ["age:adult"], action: { text: "分组一的做法" }, avoid: [{ text: "分组一的禁忌" }] },
+        { id: "two", when: ["pregnant"], action: { text: "分组二的做法" }, avoid: [{ text: "分组二的禁忌" }] },
+      ],
+    });
+    for (const expanded of [true, false]) {
+      const html = view(card, expanded, ["age:adult", "pregnant"]);
+      expect(html).toContain("符合多个分组");
+      expect(html).toContain("分组一的禁忌");
+      expect(html).toContain("分组二的禁忌");
+      expect(html).not.toMatch(/默认动作 50 次|分组[一二]的做法|用温水浸湿棉片|开始倒计时|开始正计时/);
+    }
   });
 
   it("长卡默认只展开前 6 步，并说清还剩几步", () => {

@@ -3,7 +3,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
-import { ConditionPanel, useConditions } from "./Conditions.tsx";
+import { ConditionPanel, type ConditionProps } from "./Conditions.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
 import { buildIcs, downloadIcs } from "../domain/ics.ts";
 import {
@@ -27,7 +27,7 @@ import {
   type SyncKind,
 } from "../data/sync.ts";
 import type { Card, ModeCounts } from "../domain/routine.ts";
-import { canJoinRoutine, variantAvailability } from "../domain/routine.ts";
+import { canJoinRoutine, skipped as skippedInMode, variantAvailability } from "../domain/routine.ts";
 import {
   describeReminder,
   type ChangeReminders,
@@ -114,6 +114,7 @@ function GithubMark() {
 type Notice = { text: string; kind: "ok" | "error" };
 
 export function Settings({
+  cond,
   cards,
   reminders,
   onRemindersChange,
@@ -125,6 +126,7 @@ export function Settings({
   skipped,
   routine,
 }: {
+  cond: ConditionProps;
   cards?: Card[];
   /** 提醒：整段那两条 + 绑在卡上的那些 */
   reminders?: Reminder[];
@@ -144,7 +146,6 @@ export function Settings({
   /** 日常清单：某一段全跳过时，整段日历事件也排除当天 */
   routine?: string[];
 }) {
-  const cond = useConditions(refreshKey);
   // 提醒由 App 持有（它要排程），这里只用来看与改
   const reminderList = reminders ?? [];
   /** 按时段响的那两条（早晨 / 晚间）：模式与时刻都在这页改 */
@@ -196,7 +197,7 @@ export function Settings({
   /** 有没有卡按人群换动作（分档）：有的话条件面板里要提一句 */
   const hasSegments = (cards ?? []).some((c) => c.segments && c.segments.length > 0);
   // 屏上叫什么：一个小节拆出多张卡时名字会撞车，回落到这张卡在做什么
-  const names = useMemo(() => displayNames(cards ?? []), [cards]);
+  const names = useMemo(() => displayNames(cards ?? [], cond.tags), [cards, cond.tags]);
 
   useEffect(() => {
     void allEvents().then((e) => setCount(e.length));
@@ -439,7 +440,8 @@ export function Settings({
                 <div class="lg-remcard" key={r.id}>
                   <span class="lg-remcardname">{name}</span>
                   <span class="lg-remval">
-                    {referenceOnly ? "已停用（手册参考）" : r.on ? describeReminder(r) : "已关闭"}
+                    {referenceOnly ? "已停用（手册参考）" : !r.on ? "已关闭" :
+                      card && skippedInMode(card, cond.mode) ? "当前模式已暂停" : describeReminder(r)}
                   </span>
                   <button
                     class="lg-linkbtn"
@@ -535,6 +537,7 @@ export function Settings({
             const e = timeOf("evening", 21);
             downloadIcs(
               buildIcs({
+                mode: cond.mode,
                 urlBase: window.location.origin + window.location.pathname,
                 name: "生活指南",
                 morningHour: m.hour,

@@ -50,6 +50,7 @@ import {
   checkReminderEditDuringImport,
   checkReminderImportDuringSyncConflict,
   checkSkipToday,
+  checkPausedRoutine,
   checkStartupWithBadReminder,
   checkStartupSyncWaitsForReminders,
   checkStartupSyncRecovery,
@@ -168,6 +169,7 @@ async function main() {
     results.push(await checkDesktopUpdateSubscription({ browser, baseURL }));
     results.push(await checkReminderLifecycle({ browser, baseURL }));
     results.push(await checkSkipToday({ browser, baseURL }));
+    results.push(await checkPausedRoutine({ browser, baseURL }));
     results.push(await checkCardCollapse({ browser, baseURL }));
     results.push(await checkTimer({ browser, baseURL }));
     results.push(await checkStepTimer({ browser, baseURL }));

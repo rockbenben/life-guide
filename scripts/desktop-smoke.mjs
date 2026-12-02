@@ -122,8 +122,8 @@ await app.evaluate(({ app: electronApp }) => {
 });
 await app.close().catch(() => {});
 
-if (title !== "生活指南") {
-  console.error("窗口标题不对 —— 主进程可能没跑起来");
+if (title !== "今天 · 生活指南") {
+  console.error(`启动后应显示「今天 · 生活指南」，实际为「${title}」`);
   process.exit(1);
 }
 if (cards === 0) {

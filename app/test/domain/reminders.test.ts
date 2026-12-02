@@ -54,6 +54,37 @@ function global(over: Partial<Reminder> = {}): Reminder {
   };
 }
 
+describe("跟随当前做法的提醒", () => {
+  const paused = card("pause", { slot: "morning", variants: { sick: { skip: true } } });
+  const active = card("active", { slot: "morning", name: "继续的动作" });
+  const bound = global({ id: "card:pause", cardId: paused.id });
+  const now = new Date(2026, 9, 21, 6);
+
+  it("时段只剩暂停动作时整段与单卡都暂停，换回正常后沿用原设置", () => {
+    const rules = [global(), bound];
+    expect(buildSpecs([paused], [paused.id], rules, now, {}, "sick")).toEqual([]);
+    expect(buildSpecs([paused], [paused.id], rules, now, {}, "normal").map((r) => r.id))
+      .toEqual(["morning", "card:pause"]);
+  });
+
+  it("只建议仍适用的动作，它今天也跳过时，整段从明天恢复", () => {
+    const cards = [active, paused];
+    const ids = cards.map((c) => c.id);
+    const specs = buildSpecs(cards, ids, [global(), bound], now, { active: "2026-10-21" }, "sick");
+    expect(specs).toHaveLength(1);
+    expect(specs[0]).toMatchObject({ id: "morning", firstSkipped: true, body: "该做 1 件：继续的动作" });
+    expect(new Date(specs[0].at)).toEqual(new Date(2026, 9, 22, 7));
+  });
+
+  it("分档卡的锁屏通知不沿用默认卡名中的剂量", () => {
+    const c = card("pause", { name: "原动作 50 次", segments: [{ id: "adult", when: ["age:adult"] }] });
+    const specs = buildSpecs([c], [c.id], [global(), bound], now);
+    expect(specs).toHaveLength(2);
+    for (const r of specs) expect(r.title + r.body).not.toContain("50 次");
+    expect(specs[1].body).toContain("打开卡片");
+  });
+});
+
 describe("提醒时刻", () => {
   it("认得 HH:MM，认不得别的", () => {
     expect(parseTime("07:00")).toEqual({ hour: 7, minute: 0 });

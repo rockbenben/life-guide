@@ -194,6 +194,14 @@ describe("手册列表", () => {
 });
 
 describe("文章页", () => {
+  it("暂停的卡在手册里也按当前模式展示，仍可阅读原文", () => {
+    const article = makeArticle();
+    const html = render(<Manual articles={[article]} path={article.path} onPath={() => {}}
+      cards={[makeCard({ articlePath: article.path, variants: { sick: { skip: true } } })]} mode="sick" />);
+    expect(html).toContain("今天不做");
+    expect(html).toContain("用温水打湿指尖");
+  });
+
   it("动作卡前有二级标题，展开后的小节标题不跳级", () => {
     const html = render(
       <ArticleView

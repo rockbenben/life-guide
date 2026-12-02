@@ -10,7 +10,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { render } from "preact-render-to-string";
 
-import { Settings } from "../../src/ui/Settings.tsx";
+import { Settings as SettingsPage } from "../../src/ui/Settings.tsx";
+import { useConditions } from "../../src/ui/Conditions.tsx";
+
+function Settings() {
+  return <SettingsPage cond={useConditions()} />;
+}
 
 beforeEach(() => {
   // 设置页渲染时会问桌面桥「有没有更新服务」（platform/update.ts 与 notify.ts

@@ -72,16 +72,17 @@ export function matchSegments(
   const matched = (card.segments ?? []).filter((s) => segmentApplies(s, userTags));
   const segment = matched.length === 1 ? matched[0] : null;
 
-  const action = segment?.action?.text ?? card.remind.text;
+  const useDefault = matched.length === 0;
+  const action = useDefault ? card.remind.text : (segment?.action?.text ?? "");
 
   // 分档换了动作，默认的剂量和步骤就属于**另一个动作**了，不能跟着走。
   // 分档没给剂量就显示空（界面上不显示总剂量），别拿默认的糊弄过去 ——
   // 用户会以为「防跌倒」也是每天 50 次。
   let dose: string;
   let steps: MatchResult["steps"];
-  if (segment) {
-    dose = segment.dose?.text ?? "";
-    steps = segment.steps ?? [];
+  if (!useDefault) {
+    dose = segment?.dose?.text ?? "";
+    steps = segment?.steps ?? [];
   } else {
     dose = card.dose?.length
       ? card.dose.map((d) => `${d.value}${d.unit}`).join(" · ")
@@ -90,8 +91,10 @@ export function matchSegments(
   }
 
   const cautions = [...(card.cautions ?? [])];
-  for (const av of segment?.avoid ?? []) {
-    cautions.push({ level: "stop", text: av.text, quote: av.quote });
+  for (const match of matched) {
+    for (const av of match.avoid ?? []) {
+      cautions.push({ level: "stop", text: av.text, quote: av.quote });
+    }
   }
 
   return { segment, matched, action, dose, steps, cautions };

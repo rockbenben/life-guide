@@ -101,7 +101,9 @@ describe("分档匹配", () => {
     const r = matchSegments(card, ["age:adult", "age:senior"]);
     expect(r.matched).toHaveLength(2);
     expect(r.segment).toBeNull();
-    expect(r.action).toBe("踮起脚尖再快速落下，每天 50 次、约 90 秒");
+    expect(r.action).toBe("");
+    expect(r.dose).toBe("");
+    expect(r.steps).toEqual([]);
   });
 
   it("when 是 AND 语义，标签不全就不算命中", () => {
