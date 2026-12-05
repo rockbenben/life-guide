@@ -330,6 +330,8 @@ jobs:
     needs: [validate, prepare, build-desktop-win, build-desktop-mac, build-desktop-linux, build-android]
     runs-on: ubuntu-latest
     # 校验草稿的完整资产，再上传 SHA256SUMS 和产物来源证明。
+    outputs:
+      checksums-artifact-id: ${{ steps.verified-checksums.outputs.artifact-id }}
     permissions:
       contents: write
       id-token: write
@@ -359,6 +361,13 @@ jobs:
 
       - name: 把校验和传上去
         run: node scripts/release-draft.mjs checksums
+
+      - uses: actions/upload-artifact@v7
+        id: verified-checksums
+        with:
+          name: verified-checksums-${{ github.run_attempt }}
+          path: checksums/SHA256SUMS
+          if-no-files-found: error
 
       - id: plan
         name: 要不要做来源证明
@@ -404,8 +413,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE }}
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.publish.outputs.checksums-artifact-id }}
+          path: verified-checksums
       - name: Publish the verified draft
-        run: node .github/scripts/release-state.mjs publish
+        run: node .github/scripts/release-state.mjs publish --checksums verified-checksums/SHA256SUMS
       - name: 发布后核验（像用户那样去取）
         shell: bash
         run: |
