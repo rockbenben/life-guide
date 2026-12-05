@@ -23,7 +23,7 @@ import { TodaySidebar, type HabitFormState } from "./TodaySidebar.tsx";
 import { TodayLog, LOG_CHUNK } from "./TodayLog.tsx";
 import { DiscoverPanel } from "./DiscoverPanel.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
-import { useConditions } from "./Conditions.tsx";
+import type { ConditionProps } from "./Conditions.tsx";
 import { isCustomCard, type HabitSlot } from "../domain/custom.ts";
 import { AGE_TAGS, TAG_LABELS } from "../domain/conditions.ts";
 import { sortedCopy } from "../domain/array.ts";
@@ -65,6 +65,7 @@ export interface TodayFocusRequest {
 }
 
 export interface TodayProps {
+  cond: ConditionProps;
   cards: Card[];
   /** 卡片数据还在加载 —— 加载中显示「加载中」而不是「还没有卡片」，后者是误导 */
   loading?: boolean;
@@ -101,6 +102,7 @@ const SortPanel = lazy(() =>
 );
 
 export function Today({
+  cond,
   cards,
   loading,
   routine,
@@ -114,7 +116,6 @@ export function Today({
   focusRequest,
   onBackRegister,
 }: TodayProps) {
-  const cond = useConditions(refreshKey);
   const { mode, tags, onTag, ageKnown, onSkipAgePrompt } = cond;
   const [events, setEvents] = useState<DoneEvent[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -294,7 +295,8 @@ export function Today({
   );
   // 屏上叫什么：一个小节拆出多张卡时名字会撞车（刷牙/牙线、三个穴位…），
   // 这时回落到「这张卡在做什么」的首句。
-  const names = useMemo(() => displayNames(cards), [cards]);
+  const names = useMemo(() => displayNames(cards, tags), [cards, tags]);
+  const cardNameOf = (card: Card) => names.get(card.id) ?? cardName(card);
   // 调顺序那一屏看的是**全部**日常里的卡（不分时段）—— 否则挪动时看不到自己挪到了哪
   const mineAll = useMemo(() => routineCards(cards, routine.ids), [cards, routine.ids]);
   // 撤销区看全部日常（不分时段）：早上跳过的卡，晚上切回来仍然能撤销
@@ -356,8 +358,8 @@ export function Today({
     [events, today],
   );
   const undoneMine = useMemo(
-    () => mine.filter((c) => !doneCardIdsToday.has(c.id)),
-    [mine, doneCardIdsToday],
+    () => mine.filter((c) => !skipped(c, mode) && !doneCardIdsToday.has(c.id)),
+    [mine, mode, doneCardIdsToday],
   );
   const visibleMine = onlyUndone ? undoneMine : mine;
   const activeDays = totalActiveDays(events);
@@ -584,7 +586,7 @@ export function Today({
           <h2>{sorting ? "整理日常" : SLOT_LABELS[slot] + "清单"}</h2>
           {!sorting && !loading && routine.ready && mine.length > 0 ? (
             <div class="lg-list-head-right">
-              <span>点卡名看做法 · 做完盖印</span>
+              <span>按今天的精力挑一件，点卡名看做法</span>
               <button
                 type="button"
                 class="lg-filter-btn"
@@ -711,7 +713,7 @@ export function Today({
                  名字一排、撤销一排，谁对不上哪张就说不清了。 */}
               {skippedCards.map((c) => (
                 <span key={c.id} class="lg-skipitem">
-                  <span class="lg-skipname">{names.get(c.id) ?? cardNameOf(c)}</span>
+                  <span class="lg-skipname">{cardNameOf(c)}</span>
                   <button class="lg-linkbtn" onClick={() => void undoSkip(c)}>
                     撤销
                   </button>
@@ -751,7 +753,7 @@ export function Today({
             <SortPanel
               cards={mineAll}
               names={names}
-              actionLine={actionLine}
+              actionLine={(card) => card.segments?.length ? "" : actionLine(card)}
               onMove={(id, dir) => void routine.move(id, dir)}
               onReorder={(ids) => void routine.set(ids)}
               reminders={reminders}
@@ -784,17 +786,15 @@ export function Today({
           </div>
         ) : onlyUndone && visibleMine.length === 0 ? (
           <div class="lg-empty">
-            <h2>{SLOT_LABELS[slot]}这一段都做完了</h2>
-            <p>
-              共 <span class="tabular">{mine.length}</span> 件已全部盖印。
-            </p>
+            <h2>{SLOT_LABELS[slot]}这一段{skippedCount ? "没有待做动作了" : "都做完了"}</h2>
+            {skippedCount ? <p>当前模式下有 {skippedCount} 个动作暂停。</p> : <p>共 {mine.length} 件已全部盖印。</p>}
             <div class="lg-btn-row" style="margin-top:12px">
               <button
                 type="button"
                 class="lg-btn lg-btn-ghost"
                 onClick={() => setOnlyUndone(false)}
               >
-                查看已完成
+                {skippedCount ? "查看全部动作" : "查看已完成"}
               </button>
             </div>
           </div>
@@ -837,7 +837,7 @@ export function Today({
                   title="撤销这次周期完成"
                   onClick={() => void toggle(c)}
                 >
-                  {names.get(c.id) ?? cardNameOf(c)}（撤销）
+                  {cardNameOf(c)}（撤销）
                 </button>
               ))}
             </div>
@@ -870,13 +870,6 @@ export function Today({
       </main>
     </div>
   );
-}
-
-/** 提示语里用短名，别把整句 remind 抄进反馈条 */
-function cardNameOf(card: Card): string {
-  // 用屏上显示的那个名字（内容层另起的动作名，没有才是小节名）——
-  // 提示条里的短名和屏上的名字不一致，用户会以为说的是两张卡。
-  return cardName(card);
 }
 
 /** 这一张卡在做什么（挪次序时用来分清同名的那几张） */

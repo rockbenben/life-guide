@@ -26,6 +26,14 @@ export function localDate(ts: number = Date.now()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** 把本地年月日放入 UTC 字段，供日历天数运算和浮动时间序列化使用。 */
+export function utcFromLocalDate(day: Date, hour = 0, minute = 0): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(day.getFullYear(), day.getMonth(), day.getDate());
+  date.setUTCHours(hour, minute);
+  return date;
+}
+
 /** 逻辑日的下一天（YYYY-MM-DD）—— 提醒的「明天」跟 04:00 日界线走。 */
 export function nextDay(date: string): string {
   const d = new Date(`${date}T00:00:00`);

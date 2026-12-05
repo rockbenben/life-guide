@@ -158,7 +158,7 @@ export function TodayLog({
         const custom = isCustomCard(c);
         return (
           // data-card-unit 标出「这一张卡」的全部范围：末尾那排键
-          // （今天不做 / 移出日常 / 改 / 删掉）画在 article 之外，
+          // （移出日常 / 改 / 删掉）画在 article 之外，
           // 点它们不算「点了别处」，否则那张确认行会跟着卡一起被收掉。
           <div key={c.id} data-card-unit={c.id} data-open={expanded === c.id ? "true" : undefined}>
             <CardView
@@ -170,6 +170,7 @@ export function TodayLog({
               expanded={expanded === c.id}
               onExpand={() => onExpand(expanded === c.id ? null : c.id)}
               onToggle={() => onToggle(c)}
+              onSkipToday={() => onSkipToday(c)}
               displayName={names.get(c.id)}
               reminders={reminders}
               onRemindersChange={onRemindersChange}
@@ -180,27 +181,10 @@ export function TodayLog({
               onCadenceChange={(value) => onCadenceChange(c.id, value)}
               // 末尾除了「收起」还有哪颗键 —— 写进跳到末尾那颗键里，
               // 手机上展开一张卡有一屏多，末尾的键在首屏里看不见。
-              endExtra={
-                custom
-                  ? done
-                    ? "改 · 删掉"
-                    : "今天不做 · 改 · 删掉"
-                  : done
-                    ? "移出日常"
-                    : "今天不做 · 移出日常"
-              }
+              endExtra={custom ? "改 · 删掉" : "移出日常"}
             />
             {expanded === c.id ? (
               <div class="lg-rowfoot">
-                {!done ? (
-                  <button
-                    class="lg-linkbtn"
-                    title="只跳过今天，明天会回来"
-                    onClick={() => onSkipToday(c)}
-                  >
-                    今天不做
-                  </button>
-                ) : null}
                 {custom ? (
                   /* 自定义习惯：移出就等于不要了，所以是真的删掉 */
                   <>

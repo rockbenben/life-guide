@@ -8,9 +8,9 @@
  *      （早晨一周五条占了 id 1–5，晚间那条每日提醒占了 id 2，早晨周二那条就没了）；
  *   2. 不给 second，系统把「排程那一刻的秒数」带进去 —— 07:00 的提醒变成 07:00:46。
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nativeNotifications, schedule } from "../../src/platform/notify.ts";
+import { nativeNotifications, schedule, showNow } from "../../src/platform/notify.ts";
 import type { Reminder, ReminderSpec } from "../../src/domain/reminders.ts";
 
 function spec(rule: Partial<Reminder>, index = 0): ReminderSpec {
@@ -37,6 +37,12 @@ function spec(rule: Partial<Reminder>, index = 0): ReminderSpec {
 }
 
 describe("手机端的排程形状", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 9, 22));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it("每天：一条，时刻到秒，重复", () => {
     const list = nativeNotifications(spec({ mode: "daily", time: "07:00" }), 0);
     expect(list).toHaveLength(1);
@@ -64,10 +70,8 @@ describe("手机端的排程形状", () => {
   });
 
   it("就一次：一条，带准确时刻", () => {
-    const list = nativeNotifications(
-      spec({ mode: "once", date: "2026-12-01", time: "09:30" }),
-      0,
-    );
+    const reminder = spec({ mode: "once", date: "2026-12-01", time: "09:30" });
+    const list = nativeNotifications(reminder, 0);
     expect(list).toHaveLength(1);
     const at = list[0].schedule.at as Date;
     expect(at.getFullYear()).toBe(2026);
@@ -76,6 +80,8 @@ describe("手机端的排程形状", () => {
     expect(at.getHours()).toBe(9);
     expect(at.getMinutes()).toBe(30);
     expect(at.getSeconds()).toBe(0);
+    vi.setSystemTime(at);
+    expect(nativeNotifications(reminder, 0)).toEqual([]);
   });
 
   it("通知 id 互不重叠（撞了就是后一条把前一条顶掉）", () => {
@@ -137,9 +143,11 @@ describe("手机端的排程形状", () => {
  * 授权页只能由用户自己点的入口去跳，所以没允许就不排。
  */
 describe("手机端排程：通知权限", () => {
-  function mockNative(display: string) {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function mockNative(display: string, checkExact = async () => ({ exact_alarm: "denied" })) {
     const calls = { schedule: 0, exact: undefined as boolean | undefined };
-    (globalThis as unknown as { window: unknown }).window = {
+    vi.stubGlobal("window", {
       Capacitor: {
         isNativePlatform: () => true,
         Plugins: {
@@ -152,11 +160,11 @@ describe("手机端排程：通知权限", () => {
               calls.schedule++;
               calls.exact = opts.notifications[0]?.isExactNotification;
             },
-            checkExactNotificationSetting: async () => ({ exact_alarm: "denied" }),
+            checkExactNotificationSetting: checkExact,
           },
         },
       },
-    };
+    });
     return calls;
   }
 
@@ -164,6 +172,18 @@ describe("手机端排程：通知权限", () => {
     const calls = mockNative("prompt");
     await schedule([spec({})]);
     expect(calls.schedule).toBe(0);
+  });
+
+  it.each(["prompt", "denied", "granted"])("计时结束时遵守现有通知权限 %s", async (display) => {
+    const calls = mockNative(display);
+    await showNow("计时结束", "时间到");
+    expect(calls.schedule).toBe(display === "granted" ? 1 : 0);
+  });
+
+  it("精确闹钟状态读取失败时，计时结束仍能用普通通知", async () => {
+    const calls = mockNative("granted", async () => { throw new Error("系统暂时不可用"); });
+    await showNow("计时结束", "时间到");
+    expect(calls.exact).toBe(false);
   });
 
   it("允许了才排，而且精确与否仍由用户有没有允许精确闹钟决定", async () => {

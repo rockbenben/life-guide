@@ -1252,10 +1252,8 @@ export async function checkSkipToday({ browser, baseURL }) {
     await article.waitFor({ timeout: 10000 });
     const name = normalize(await article.locator(".lg-name").innerText());
     await expandCard(article);
-    // 「跳到本卡末尾（今天不做 · 移出日常）」也是一个按钮，名字里含这几个字；
-    // 要点的是展开态页脚里的那颗，exact 必须开。
-    await page
-      .locator(".lg-rowfoot")
+    await article
+      .locator(".lg-guide-nav")
       .getByRole("button", { name: "今天不做", exact: true })
       .click();
     await page.waitForTimeout(300);
@@ -1317,6 +1315,72 @@ export async function checkSkipToday({ browser, baseURL }) {
     details,
     failures,
   };
+}
+
+export async function checkPausedRoutine({ browser, baseURL }) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  const details = [];
+  const failures = [];
+  try {
+    const id = "sweat-heat-adaptation-plan";
+    const rule = { id: "card:" + id, cardId: id, label: "温浴", mode: "daily", time: "09:00", on: true };
+    await page.addInitScript(() => {
+      window.lifeGuide = { isDesktop: true, setReminders: (rows) => { window.scheduledCards = rows.map((r) => r.cardId); } };
+    });
+    await page.goto(baseURL + "/");
+    await waitForCards(page);
+    await writeSettings(page, { myRoutine: [id], mode: "sick", tags: ["age:adult"],
+      firstRunPending: false, reminders: [rule] });
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("testedConditionRead")) return;
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        const request = get.call(this, key);
+        if (this.name === "settings" && key === "tags" && this.transaction.mode === "readonly") {
+          sessionStorage.setItem("testedConditionRead", "1");
+          IDBObjectStore.prototype.get = get;
+          this.transaction.abort();
+        }
+        return request;
+      };
+    });
+    await page.reload();
+    await page.getByText("没能读取本机的模式和个人情况。", { exact: true }).waitFor();
+    if (await page.evaluate(() => window.scheduledCards !== undefined)) throw new Error("条件读取失败时仍提交了提醒排程");
+    await page.getByRole("button", { name: "重试", exact: true }).click();
+    const card = page.locator(`article[data-card-unit="${id}"]`);
+    await card.waitFor();
+    await page.waitForFunction(() => window.scheduledCards?.length === 0);
+    if (!await card.locator(".lg-seal").isDisabled()) throw new Error("生病版暂停的卡仍能盖章");
+    await expandCard(card);
+    if (await card.locator(".lg-guide-timing, .lg-step-section").count()) throw new Error("暂停卡仍显示计时或做法");
+    await page.getByRole("button", { name: "只看未完成（剩 0）" }).click();
+    await page.getByRole("heading", { name: /没有待做动作/ }).waitFor();
+    details.push("手机宽度下，暂停的卡不能盖章、不会计入剩余，展开后也不会引导计时。");
+    await gotoTab(page, "设置");
+    await page.getByText("当前模式已暂停", { exact: true }).waitFor();
+    await page.getByRole("group", { name: "模式", exact: true }).getByRole("button", { name: "正常", exact: true }).click();
+    await page.locator(".lg-remcard").getByText("每天 09:00", { exact: true }).waitFor();
+    await page.waitForFunction((cardId) => window.scheduledCards?.includes(cardId), id);
+    await gotoTab(page, "今天");
+    await page.getByRole("button", { name: "只看未完成（剩 1）" }).waitFor();
+    if (!await card.locator(".lg-seal").isEnabled()) throw new Error("恢复正常后仍不能盖章");
+    details.push("在设置切回正常，原提醒恢复，今天的待做数与盖章状态同步更新。");
+    await setRoutine(page, ["heel-raise"]);
+    const ageCard = page.locator('article[data-card-unit="heel-raise"]');
+    await expandCard(ageCard);
+    await ageCard.getByRole("button", { name: "开始正计时" }).waitFor();
+    if (await ageCard.getByRole("button", { name: "开始倒计时" }).count()) throw new Error("成人分组仍用了踮脚的倒计时");
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error("窄屏卡片横向溢出");
+    details.push("成人分组打开后是正计时，390 像素宽度下卡片无横向溢出。");
+  } catch (err) {
+    failures.push(String(err?.message ?? err));
+  } finally {
+    await context.close();
+  }
+  return { id: "paused-routine", title: "生病模式暂停动作与提醒，切回后恢复", details, failures };
 }
 
 /* ------------------------------------------------------------------ */

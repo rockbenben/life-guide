@@ -6,14 +6,15 @@ function expand(timezone, rule, { skipped = {}, now = [2026, 10, 8, 5] } = {}) {
   const script = `
     import ICAL from "ical.js";
     import { buildIcs } from "./app/src/domain/ics.ts";
+    import { occurrences } from "./app/src/domain/reminders.ts";
+    const now = new Date(...${JSON.stringify(now)});
+    const reminder = { id: "card:a", cardId: "a", label: "a", on: true, ...${JSON.stringify(rule)} };
     const text = buildIcs({
       urlBase: "https://example.com/",
-      now: new Date(...${JSON.stringify(now)}).toISOString(),
+      now: now.toISOString(),
       cards: [{ id: "a", name: "a", source: { anchor: "a" }, remind: { text: "a" } }],
       skipped: ${JSON.stringify(skipped)},
-      cardReminders: [{
-        id: "card:a", cardId: "a", label: "a", on: true, ...${JSON.stringify(rule)}
-      }]
+      cardReminders: [reminder]
     });
     const calendar = new ICAL.Component(ICAL.parse(text));
     const component = calendar.getAllSubcomponents("vevent").at(-1);
@@ -26,7 +27,8 @@ function expand(timezone, rule, { skipped = {}, now = [2026, 10, 8, 5] } = {}) {
       dates.push(next.toString());
     }
     console.log(JSON.stringify({
-      dates, start: event.startDate.toString(),
+      dates, start: event.startDate.toString(), end: event.endDate.toString(),
+      scheduled: occurrences(reminder, now, 3).map(d => d.toISOString()),
       stamp: component.getFirstPropertyValue("dtstamp").toString()
     }));
   `;
@@ -96,4 +98,22 @@ it("周日凌晨跨周重复正确，一次性提醒只产生一次", () => {
   ]);
   const once = expand("Asia/Shanghai", { mode: "once", date: "2026-11-09", time: "07:00" });
   expect(once.dates).toEqual(["2026-11-09T07:00:00"]);
+});
+
+it.each([
+  { mode: "daily" },
+  { mode: "interval", everyDays: 1, date: "2026-03-01" },
+])("春季跳过 02:30 后，$mode 提醒次日回到设定时刻", (rule) => {
+  const result = expand("America/Los_Angeles", { ...rule, time: "02:30" },
+    { now: [2026, 2, 8, 12] });
+  expect(result.scheduled.slice(0, 2)).toEqual(["2026-03-09T09:30:00.000Z", "2026-03-10T09:30:00.000Z"]);
+  expect(result.dates.slice(0, 2)).toEqual(["2026-03-09T02:30:00", "2026-03-10T02:30:00"]);
+});
+
+it("在跳时前导出，日历重复规则仍使用设定的浮动时间", () => {
+  const result = expand("America/Los_Angeles", { mode: "daily", time: "02:30" },
+    { now: [2026, 2, 8, 0] });
+  expect(result.scheduled.slice(0, 2)).toEqual(["2026-03-08T10:30:00.000Z", "2026-03-09T09:30:00.000Z"]);
+  expect(result.end).toBe("2026-03-08T03:00:00");
+  expect(result.dates.slice(0, 2)).toEqual(["2026-03-08T02:30:00", "2026-03-09T02:30:00"]);
 });

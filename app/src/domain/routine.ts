@@ -194,7 +194,7 @@ export function resolveSteps(card: Card, mode: Mode): ResolvedStep[] {
 }
 
 /** 这个模式今天是否完全跳过这张卡。 */
-export function skipped(card: Card, mode: Mode): boolean {
+export function skipped(card: Pick<Card, "variants">, mode: Mode): boolean {
   if (mode === "normal") return false;
   return card.variants?.[mode]?.skip === true;
 }

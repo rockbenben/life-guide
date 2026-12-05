@@ -479,6 +479,17 @@
   flex: none;
   font-weight: 700;
 }
+.lg-doctor-note {
+  display: block;
+  margin-top: 7px;
+  max-width: var(--lg-measure);
+  color: var(--lg-ink-2);
+  font-size: var(--lg-t2);
+  line-height: 1.6;
+}
+.lg-doctor-note b {
+  color: var(--lg-indigo);
+}
 .lg-segdose {
   display: block;
   margin: 6px 0 0;

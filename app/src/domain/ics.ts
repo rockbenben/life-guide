@@ -9,14 +9,16 @@
  * 卡片提醒按各自的每天 / 每周 / 隔几天 / 一次规则展开。
  */
 
-import { canJoinRoutine, type Card } from "./routine.ts";
+import { canJoinRoutine, skipped as skippedInMode, type Card, type Mode } from "./routine.ts";
 import { cardName } from "./lines.ts";
-import { dayOf } from "./day.ts";
-import { matchesCardSlot } from "../../../schema/slots.ts";
+import { dayOf, utcFromLocalDate } from "./day.ts";
 import {
   describeReminder,
   intervalDayCount,
   nextOccurrence,
+  parseTime,
+  reminderCardName,
+  slotReminderCards,
   type Reminder,
 } from "./reminders.ts";
 
@@ -42,15 +44,16 @@ export interface IcsOptions {
   /** 日常清单（整天跳过判断：某一段的卡全跳过时，整段事件也排除当天） */
   routine?: string[];
   /** 用来把 cardId 换成名字；判断整段是否全跳过时也看 slot */
-  cards?: Pick<Card, "id" | "source" | "remind" | "customName" | "name" | "slot" | "recipe" | "articleKind">[];
+  cards?: Pick<Card, "id" | "source" | "remind" | "customName" | "name" | "slot" | "recipe" | "articleKind" | "variants" | "segments">[];
+  mode?: Mode;
 }
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** Date → ICS 的 UTC 格式：20261019T081000Z */
-function utcStamp(d: Date): string {
+/** 按 UTC 字段写年月日时分秒。只有 DTSTAMP 表示绝对时刻，需要加 Z。 */
+function calendarStamp(d: Date): string {
   return (
     d.getUTCFullYear() +
     pad(d.getUTCMonth() + 1) +
@@ -58,21 +61,7 @@ function utcStamp(d: Date): string {
     "T" +
     pad(d.getUTCHours()) +
     pad(d.getUTCMinutes()) +
-    pad(d.getUTCSeconds()) +
-    "Z"
-  );
-}
-
-/** 浮动本地时间使重复规则与星期保持同一口径。DTSTAMP 仍使用 UTC。 */
-function localStamp(d: Date): string {
-  return (
-    d.getFullYear() +
-    pad(d.getMonth() + 1) +
-    pad(d.getDate()) +
-    "T" +
-    pad(d.getHours()) +
-    pad(d.getMinutes()) +
-    pad(d.getSeconds())
+    pad(d.getUTCSeconds())
   );
 }
 
@@ -125,9 +114,12 @@ export function buildIcs(opts: IcsOptions): string {
     desc: string;
     url: string;
     start: Date;
+    /** 重复事件的设定时分，可能正好落在夏令时跳过的一小时内。 */
+    time?: { hour: number; minute: number } | null;
     rrule?: string;
     /** 当天跳过的那一次：写进 EXDATE，日历不会在今天响 */
-    exdate?: Date;
+    skipStart?: boolean;
+    slot?: string;
     alarmMinutes?: number;
   }[] = [
     {
@@ -136,19 +128,23 @@ export function buildIcs(opts: IcsOptions): string {
       // 改了 uid，已经导入过 v0.1.1 日历的人会多出一份重复的早晨提醒 ——
       // 旧事件 uid 对不上了，就成了新事件。uid 只要全局唯一，不必能解析。
       uid: "life-guide-morning@newzone.top",
+      slot: "morning",
       summary: `${name} · 早晨`,
       desc: "打开看看今天该做的几件事",
       url: `${opts.urlBase}?slot=morning`,
       start: at(morningHour, morningMinute),
+      time: { hour: morningHour, minute: morningMinute },
       rrule: "FREQ=DAILY",
       alarmMinutes: 10,
     },
     {
       uid: "life-guide-evening@newzone.top",
+      slot: "evening",
       summary: `${name} · 晚间`,
       desc: "打开看看今天该做的几件事",
       url: `${opts.urlBase}?slot=evening`,
       start: at(eveningHour, eveningMinute),
+      time: { hour: eveningHour, minute: eveningMinute },
       rrule: "FREQ=DAILY",
       alarmMinutes: 10,
     },
@@ -156,25 +152,12 @@ export function buildIcs(opts: IcsOptions): string {
 
   const cardsById = new Map((opts.cards ?? []).map((c) => [c.id, c]));
 
-  /** 这一段（含「随时」）的卡是否全部标了当天的「今天不做」。 */
-  const allSlotSkipped = (slot: string, start: Date) => {
-    const day = dayOf(start.getTime());
-    const ids = (opts.routine ?? []).filter((id) => {
-      const c = cardsById.get(id);
-      return c && canJoinRoutine(c) && matchesCardSlot(c.slot, slot);
-    });
-    return (
-      ids.length > 0 &&
-      ids.every((id) => opts.skipped?.[id] === day)
-    );
-  };
-  if (allSlotSkipped("morning", events[0].start)) events[0].exdate = events[0].start;
-  if (allSlotSkipped("evening", events[1].start)) events[1].exdate = events[1].start;
+  const mode = opts.mode ?? "normal";
 
   for (const r of opts.cardReminders ?? []) {
     if (!r.on || !r.cardId) continue;
     const card = cardsById.get(r.cardId);
-    if (!card || !canJoinRoutine(card)) continue;
+    if (!card || !canJoinRoutine(card) || skippedInMode(card, mode)) continue;
     const start = nextOccurrence(r, new Date(now));
     if (!start) continue;
     let rrule: string | undefined;
@@ -189,16 +172,17 @@ export function buildIcs(opts: IcsOptions): string {
       rrule = `FREQ=DAILY;INTERVAL=${intervalDayCount(r.everyDays)}`;
     }
     if (r.mode === "once" && !r.date) continue;
-    const label = cardName(card);
+    const label = reminderCardName(card, cardName(card));
     const skippedThisTime = opts.skipped?.[card.id] === dayOf(start.getTime());
     events.push({
       uid: `life-guide-card-${r.cardId}@newzone.top`,
       summary: `${name} · ${label}`,
-      desc: `该做了：${label}（${describeReminder(r, new Date(now))}）`,
+      desc: card.segments?.length ? "打开卡片查看当前做法。" : `该做了：${label}（${describeReminder(r, new Date(now))}）`,
       url: `${opts.urlBase}#today`,
-      start: new Date(start.getTime()),
+      start,
+      time: rrule ? parseTime(r.time) : undefined,
       rrule,
-      exdate: skippedThisTime ? new Date(start.getTime()) : undefined,
+      skipStart: skippedThisTime,
       alarmMinutes: 0,
     });
   }
@@ -213,16 +197,27 @@ export function buildIcs(opts: IcsOptions): string {
   ];
 
   for (const e of events) {
-    const end = new Date(e.start);
-    end.setMinutes(end.getMinutes() + 30);
+    if (e.slot) {
+      const group = slotReminderCards(cardsById, opts.routine ?? [], e.slot, mode);
+      if (group.allPaused) continue;
+      const day = dayOf(e.start.getTime());
+      e.skipStart = group.active.length > 0 && group.active.every((c) => opts.skipped?.[c.id] === day);
+    }
+    const wallTime = utcFromLocalDate(
+      e.start,
+      e.time?.hour ?? e.start.getHours(),
+      e.time?.minute ?? e.start.getMinutes(),
+    );
+    const start = calendarStamp(wallTime);
+    const end = calendarStamp(new Date(wallTime.getTime() + 30 * 60_000));
     lines.push(
       "BEGIN:VEVENT",
       fold(`UID:${e.uid}`),
-      "DTSTAMP:" + utcStamp(new Date(now)),
-      "DTSTART:" + localStamp(e.start),
-      "DTEND:" + localStamp(end),
+      "DTSTAMP:" + calendarStamp(today) + "Z",
+      "DTSTART:" + start,
+      "DTEND:" + end,
       ...(e.rrule ? [`RRULE:${e.rrule}`] : []),
-      ...(e.exdate ? [`EXDATE:${localStamp(e.exdate)}`] : []),
+      ...(e.skipStart ? [`EXDATE:${start}`] : []),
       fold(`SUMMARY:${e.summary}`),
       fold(`DESCRIPTION:${e.desc}`),
       fold(`URL:${e.url}`),

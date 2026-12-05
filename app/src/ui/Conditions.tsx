@@ -133,8 +133,9 @@ function Editor({
       {mode !== "normal" && available && count !== undefined ? (
         <p class="lg-pool">
           {count > 0
-            ? `${scope}有 ${count} 张有「${MODE_LABELS[mode]}」版；没有对应版本的照常做。`
-            : `${scope}没有「${MODE_LABELS[mode]}」版，全部照常做。`}
+            ? `${scope}有 ${count} 张有「${MODE_LABELS[mode]}」版。`
+            : `${scope}没有「${MODE_LABELS[mode]}」版。`}
+          {mode === "sick" ? "今天想休息，可以展开卡片选「今天不做」。" : ""}
         </p>
       ) : null}
 
@@ -165,7 +166,7 @@ function Editor({
         ))}
       </div>
       {hasSegments ? (
-        <p class="lg-pool">少数几张卡会按你的情况换动作，其余照默认做就行。</p>
+        <p class="lg-pool">有对应人群做法的卡片会标出「按你的情况换了动作」。</p>
       ) : null}
     </>
   );
@@ -241,24 +242,33 @@ export { orderedTags };
  * refreshKey：数据在**别处**被换掉时（导入备份），让这里再读一次 ——
  * 不然设置页显示的还是导入前的模式，改一下就把导入的值盖掉了。
  */
-export function useConditions(refreshKey = 0): ConditionProps {
+export function useConditions(refreshKey = 0): ConditionProps & { ready: boolean; loadError: string | null } {
   const [mode, setMode] = useState<Mode>("normal");
   // 默认年龄段是「成年人（未满 70 岁）」：原文的分档按人群分，没有年龄档的话
   // 成人那一档永远命中不了（见 domain/conditions.ts 的 normalizeTags）。
   const [tags, setTags] = useState<string[]>(["age:adult"]);
   // 默认成人只是兜底，不等于用户选过；首启问一次，问完/跳过才为 true。
   const [ageKnown, setAgeKnown] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    let current = true;
+    setLoadError(null);
     void (async () => {
       const [m, t] = await Promise.all([
         getSetting<Mode>("mode", "normal"),
         getSetting<string[] | undefined>("tags", undefined),
       ]);
+      if (!current) return;
       setMode(m);
       setTags(normalizeTags(t ?? []));
       setAgeKnown((t ?? []).some((x) => AGE_TAGS.includes(x)));
-    })();
+      setLoadedKey(refreshKey);
+    })().catch((err: unknown) => {
+      if (current) setLoadError(String(err));
+    });
+    return () => { current = false; };
   }, [refreshKey]);
 
   async function changeMode(m: Mode) {
@@ -281,6 +291,8 @@ export function useConditions(refreshKey = 0): ConditionProps {
   }
 
   return {
+    ready: loadedKey === refreshKey,
+    loadError,
     mode,
     tags,
     onMode: (m) => void changeMode(m),

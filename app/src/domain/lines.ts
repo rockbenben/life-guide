@@ -15,6 +15,7 @@
 
 import type { Card } from "./routine.ts";
 import { isCustomCard } from "./custom.ts";
+import { matchSegments, type MatchResult } from "./segments.ts";
 
 /** 名字最长多少字（超过就截，收起态一行放得下）。 */
 export const NAME_MAX = 16;
@@ -67,6 +68,13 @@ export function actionName(card: Pick<Card, "remind" | "id">): string {
   return first.length > NAME_MAX ? first.slice(0, NAME_MAX) + "…" : first;
 }
 
+/** 做法尚未确定时，默认卡名和篇名里的剂量都不能当作动作名。 */
+export function segmentName(match: MatchResult): string | undefined {
+  if (!match.matched.length) return undefined;
+  const label = match.segment?.action?.text?.trim() || "查看适用分组";
+  return label.length > NAME_MAX ? label.slice(0, NAME_MAX) + "…" : label;
+}
+
 /**
  * 每张卡在屏上叫什么。
  *
@@ -82,7 +90,7 @@ export function actionName(card: Pick<Card, "remind" | "id">): string {
  *
  * 纯函数：传进来全部卡，返回每张卡该显示的名字。
  */
-export function displayNames(cards: Card[]): Map<string, string> {
+export function displayNames(cards: Card[], userTags: string[] = []): Map<string, string> {
   /** 这张卡显示的名字（撞车判定用同一个口径） */
   const keyOf = (c: Card): string => c.name?.trim() || anchorOf(c);
   const shared = new Map<string, number>();
@@ -93,6 +101,12 @@ export function displayNames(cards: Card[]): Map<string, string> {
   }
   const out = new Map<string, string>();
   for (const c of cards) {
+    const action = c.segments?.length && userTags.length
+      ? segmentName(matchSegments(c, userTags)) : undefined;
+    if (action) {
+      out.set(c.id, action);
+      continue;
+    }
     // 用户自己加的：名字就是用户起的那句，不参与「同名卡」的回落
     if (isCustomCard(c)) {
       out.set(c.id, cardName(c));

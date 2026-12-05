@@ -109,19 +109,19 @@ export type CardNameIndex = Map<string, string[]>;
  *
  * 显示名用 displayNames —— 与屏上看到的完全一致（同名相撞时的回落也一致）。
  */
-export function buildCardNameIndex(cards: Card[]): CardNameIndex {
-  const shown = displayNames(cards);
+export function buildCardNameIndex(cards: Card[], shown?: Map<string, string>): CardNameIndex {
   const index: CardNameIndex = new Map();
+  const original = displayNames(cards);
   for (const c of cards) {
     const p = (c.articlePath ?? "").replace(/\\/g, "/");
     if (!p) continue;
     // cards.json 的 articlePath 带 the-savvy-life-manual/ 前缀，手册里的 path 不带
     const marker = "the-savvy-life-manual/";
     const rel = p.includes(marker) ? p.slice(p.indexOf(marker) + marker.length) : p;
-    const label = (shown.get(c.id) ?? "").trim();
-    if (!label) continue;
     const list = index.get(rel) ?? [];
-    if (!list.includes(label)) list.push(label);
+    for (const label of [original.get(c.id), shown?.get(c.id)]) {
+      if (label && !list.includes(label)) list.push(label);
+    }
     index.set(rel, list);
   }
   return index;

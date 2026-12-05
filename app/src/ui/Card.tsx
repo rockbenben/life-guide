@@ -21,14 +21,13 @@ import type { ComponentChildren } from "preact";
 
 import type { Card, Mode, ResolvedStep } from "../domain/routine.ts";
 import { canJoinRoutine, filterByMode, skipped } from "../domain/routine.ts";
-import { cardLines, doseValueText, NAME_MAX } from "../domain/lines.ts";
+import { cardLines, doseValueText, segmentName } from "../domain/lines.ts";
 import { matchSegments } from "../domain/segments.ts";
 import type { Segment } from "../domain/segments.ts";
 import { cardSlotLabel, type DaySlot } from "../../../schema/slots.ts";
 import { stepTimings } from "../domain/timer.ts";
 import { tagText } from "../domain/conditions.ts";
 import { NOTICE_LABELS, isConditionCard, plainText, sortNotices, urgentNotices } from "../domain/notices.ts";
-import { cardName } from "../domain/lines.ts";
 import { isCustomCard } from "../domain/custom.ts";
 import type { ChangeReminders, Reminder } from "../domain/reminders.ts";
 import {
@@ -51,6 +50,7 @@ export interface CardProps {
   onToggle: () => void;
   expanded: boolean;
   onExpand: () => void;
+  onSkipToday?: () => void;
   /** 只读展示（疾病卡、手册里的卡片）：不给盖章 */
   readOnly?: boolean;
   /** 这张卡的提醒（App 级的设置；绑在卡上的那一条） */
@@ -74,7 +74,7 @@ export interface CardProps {
   cadence?: Cadence;
   onCadenceChange?: (cadence: Cadence) => void;
   /**
-   * 本卡末尾除了「收起」还有哪颗键（如「今天不做 · 移出日常」）。
+   * 本卡末尾除了「收起」还有哪颗键（如「移出日常」）。
    *
    * 手机上展开一张卡有 1200 多像素高，末尾的键在首屏里根本看不到，
    * 而首启说明写着「展开卡片可改」。跳到末尾的那颗键是唯一能把它带到眼前的
@@ -91,11 +91,6 @@ function Warn() {
       <circle cx="8" cy="11.7" r="0.85" fill="currentColor" />
     </svg>
   );
-}
-
-/** 分档给的动作名也要守同一行宽：截断规则与 lines.ts 一致。 */
-function trimName(s: string): string {
-  return [...s].length > NAME_MAX ? s.slice(0, NAME_MAX) + "…" : s;
 }
 
 function StepRow({ s, active, completed, selectDisabled, onSelect }: {
@@ -163,6 +158,7 @@ export function CardView({
   onToggle,
   expanded,
   onExpand,
+  onSkipToday,
   readOnly,
   reminders,
   onRemindersChange,
@@ -201,9 +197,11 @@ export function CardView({
   const conditionCard = !card.recipe && isConditionCard(card);
   const canTrack = canJoinRoutine(card);
   const m = matchSegments(card, userTags);
+  const multipleGroups = m.matched.length > 1;
+  const useBaseAction = m.matched.length === 0;
   // 模式（忙/出差/生病）决定做哪几步；分档（人群）决定换成哪个动作。
   // 两者都要用时，先用分档换掉动作与步骤，再对换后的步骤套模式。
-  const baseSteps = m.segment ? (m.segment.steps ?? []) : card.steps;
+  const baseSteps = useBaseAction ? card.steps : (m.segment?.steps ?? []);
   const allSteps = filterByMode(baseSteps, card, mode).filter((step) => step.included);
   const timedIndices = new Set(expanded && !conditionCard ? stepTimings(allSteps).map(({ index }) => index) : []);
   const DetailsList = conditionCard ? "ul" : "ol";
@@ -214,10 +212,11 @@ export function CardView({
   const stepsExpanded = allOpen || activePastFold;
   const shownSteps = longList && !stepsExpanded ? allSteps.slice(0, STEP_CHUNK) : allSteps;
   const isSkipped = skipped(card, mode);
+  const sealDisabled = isSkipped && !done;
   const modeVariant = mode === "normal" ? undefined : card.variants?.[mode];
-  const busySteps = mode === "busy" ? modeVariant?.include : undefined;
+  const busySteps = mode === "busy" && modeVariant?.include ? allSteps : undefined;
   const modeFlag =
-    isSkipped || mode === "normal" || !modeVariant
+    isSkipped || mode === "normal" || !modeVariant || (busySteps && !busySteps.length)
       ? null
       : mode === "busy"
         ? "忙档"
@@ -255,7 +254,7 @@ export function CardView({
    * 点别处就收起。
    *
    * **怎么算「这张卡」**：按 data-card-unit 往上找最近的那一层。
-   * 为什么不用 cardRef.contains：末尾那排键（「今天不做」「移出日常」）
+   * 为什么不用 cardRef.contains：末尾那排键（如「移出日常」）
    * 画在卡片外面（TodayLog 里是 article 的兄弟节点），只查 article 会把
    * 它们当成「别处」—— 点「移出日常」时那张确认行会先被收掉。
    * 整张卡（含末尾那排键）挂同一个 data-card-unit，找最近的那层就对了。
@@ -282,16 +281,16 @@ export function CardView({
     return () => document.removeEventListener("click", onClick, true);
   }, [expanded, onExpand, card.id]);
 
-  const lines = cardLines(card, displayName);
+  const lines = cardLines(useBaseAction ? card : { ...card, duration: null }, displayName);
   const cautions = m.cautions;
   // 分档换的是**动作本身**：名用这一档给的动作，而 remind 描述的是被换掉的默认动作，
   // 一起显示等于给用户两句互相矛盾的话（§5.1b）。
-  const segAction = m.segment?.action?.text?.trim();
-  const name = segAction ? trimName(segAction) : (displayName ?? lines.name);
-  const doText = segAction ? "" : lines.doText;
+  const name = segmentName(m) ?? displayName ?? lines.name;
+  const doText = useBaseAction ? lines.doText : "";
   const stopCautions = cautions.filter((c) => c.level === "stop");
   const otherCautions = cautions.filter((c) => c.level !== "stop");
-  const doses = m.segment ? [] : (card.dose ?? []);
+  const doctorCautions = otherCautions.filter((c) => c.level === "with-doctor");
+  const doses = useBaseAction ? (card.dose ?? []) : [];
   const notices = card.notices ?? [];
   const urgent = urgentNotices(notices);
   // 疾病知识不是「今天要做的事」：左边那一栏写「知识」，不写时段 ——
@@ -305,7 +304,7 @@ export function CardView({
   const fullRemindDiffers = fullRemind.replace(/[。！？]+$/, "") !== doText.replace(/[。！？]+$/, "");
   const truncated = !!doText && fullRemindDiffers;
   // 收起态那一行与「名」重复、被整行删掉时，原文仍然要在展开态读得到（D2）
-  const showRemind = !segAction && !!fullRemind && fullRemindDiffers;
+  const showRemind = useBaseAction && !!fullRemind && fullRemindDiffers;
 
   return (
     <article class="lg-card" data-card-unit={card.id} data-readonly={readOnly || !canTrack ? "true" : undefined}>
@@ -340,12 +339,12 @@ export function CardView({
               {modeFlag}
             </span>
           ) : null}
-          {doText ? (
+          {!isSkipped && doText ? (
             <span class="lg-do" title={truncated ? fullRemind : undefined}>
               {doText}
             </span>
           ) : null}
-          {!m.segment && lines.doses.length ? (
+          {!isSkipped && useBaseAction && lines.doses.length ? (
             <span class="lg-dose">
               {lines.doses.map((d, i) => (
                 <span key={i}>
@@ -356,7 +355,7 @@ export function CardView({
             </span>
           ) : null}
           {/* 分档给的剂量是一句话，不是数：用正文字重，别伪装成朱红数字 */}
-          {m.segment && m.dose ? <span class="lg-segdose">{m.dose}</span> : null}
+          {!isSkipped && m.segment && m.dose ? <span class="lg-segdose">{m.dose}</span> : null}
           {/* R11：stop 级禁忌全文必须在收起态。多条并成一行，不再一人一块粉底 */}
           {stopCautions.length && !expanded ? (
             <span class="lg-stop">
@@ -372,9 +371,13 @@ export function CardView({
               </span>
             </span>
           ))}
+          {!expanded && doctorCautions.length > 0 ? (
+            <span class="lg-doctor-note"><b>遵医嘱</b> {doctorCautions.map((c) => c.text).join(" · ")}</span>
+          ) : null}
           {m.segment ? (
             <span class="lg-segflag">按你的情况换了动作</span>
           ) : null}
+          {multipleGroups ? <span class="lg-segflag">符合多个分组，做法请对照手册原文</span> : null}
         </button>
 
         {readOnly || !canTrack ? null : (
@@ -382,17 +385,17 @@ export function CardView({
             class="lg-seal"
             data-empty={done ? "false" : "true"}
             aria-pressed={done}
-            disabled={isSkipped}
-            aria-disabled={isSkipped}
+            disabled={sealDisabled}
+            aria-disabled={sealDisabled}
             aria-label={
-              isSkipped
+              sealDisabled
                 ? "今天不做"
                 : done
                   ? `取消今天这一格（${dayOfMonth ?? "印"}）`
                   : "盖上今天这一格"
             }
             title={
-              isSkipped ? "今天不做" : done ? "取消今天这一格" : "盖个印：记下今天做过了"
+              sealDisabled ? "今天不做" : done ? "取消今天这一格" : "盖个印：记下今天做过了"
             }
             onClick={() => {
               onToggle();
@@ -410,6 +413,11 @@ export function CardView({
       {expanded ? (
         <div class="lg-guide">
           <div class="lg-guide-nav">
+            {onSkipToday && !done && !isSkipped ? (
+              <button type="button" class="lg-jump" onClick={onSkipToday} title="只跳过今天，明天会回来">
+                今天不做
+              </button>
+            ) : null}
             {!isSkipped && allSteps.length ? (
               <button class="lg-jump" onClick={() => stepsRef.current?.focus()}>
                 {conditionCard ? "跳到要点" : "跳到步骤"}
@@ -422,7 +430,20 @@ export function CardView({
 
           {isSkipped ? <p class="lg-do">这个模式今天不做这一件。</p> : null}
 
-          {(doses.length > 0 || (m.segment && m.dose)) ? (
+          {cautions.length ? (
+            <div class="lg-sec lg-safety-section">
+              <SectionTitle>禁忌与注意</SectionTitle>
+              <ul class="lg-caut">
+                {[...stopCautions, ...otherCautions].map((c, i) => (
+                  <li key={i} data-level={c.level}>
+                    {c.level === "with-doctor" ? <b>遵医嘱 </b> : null}{c.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {!isSkipped && (doses.length > 0 || (m.segment && m.dose)) ? (
             <div class="lg-sec lg-dose-section">
               <SectionTitle>剂量</SectionTitle>
               {m.segment ? (
@@ -443,30 +464,17 @@ export function CardView({
             </div>
           ) : null}
 
-          {showRemind ? (
+          {!isSkipped && showRemind ? (
             <div class="lg-sec">
               <SectionTitle>做什么</SectionTitle>
               <p class="lg-fullremind">{fullRemind}</p>
             </div>
           ) : null}
 
-          {m.segment ? (
+          {!isSkipped && m.segment ? (
             <div class="lg-sec">
               <SectionTitle>按你的情况</SectionTitle>
               <SegmentBox seg={m.segment} />
-            </div>
-          ) : null}
-
-          {cautions.length ? (
-            <div class="lg-sec lg-safety-section">
-              <SectionTitle>禁忌与注意</SectionTitle>
-              <ul class="lg-caut">
-                {[...stopCautions, ...otherCautions].map((c, i) => (
-                  <li key={i} data-level={c.level}>
-                    {c.text}
-                  </li>
-                ))}
-              </ul>
             </div>
           ) : null}
 
@@ -483,7 +491,7 @@ export function CardView({
             </div>
           ) : null}
 
-          {!isSkipped && !conditionCard ? (
+          {!isSkipped && !conditionCard && !multipleGroups ? (
             <dl class="lg-kv lg-guide-timing">
               {/* 耗时这一行只在真给得出数的时候才摆；忙档不把原卡时长冒充自己的 */}
               {lines.duration.text || busySteps?.length ? (
@@ -519,6 +527,7 @@ export function CardView({
               <dt>计时</dt>
               <dd>
                 <Timer
+                  key={`${card.id}:${mode}:${m.segment?.id ?? ""}`}
                   duration={
                     busySteps?.length
                       ? null
@@ -623,6 +632,7 @@ export function CardView({
               <>
                 <dt>提醒</dt>
                 <dd>
+                  {isSkipped ? <p class="lg-do">当前模式下，这张卡的提醒暂停。</p> : null}
                   <ReminderRow
                     reminder={reminders.find((r) => r.cardId === card.id)}
                     defaults={{
@@ -645,7 +655,7 @@ export function CardView({
                 </dd>
               </>
             ) : null}
-            {card.effect ? (
+            {useBaseAction && !isSkipped && card.effect ? (
               <>
                 <dt>原文说明</dt>
                 <dd>

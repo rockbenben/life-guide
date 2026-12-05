@@ -110,6 +110,13 @@ describe("按卡名也能搜到那一篇", () => {
     expect(index.get("body-care/sleep.md")).toEqual(["起床后晒 15 分钟晨光"]);
   });
 
+  it("换了分组动作后，原卡名和新显示名都能搜回同一篇", () => {
+    const index = buildCardNameIndex(cards, new Map([["morning-light", "分组的动作名"]]));
+    for (const query of ["晨光", "分组的动作名"]) {
+      expect(searchIndexByTitle([article], query, index)).toEqual([article]);
+    }
+  });
+
   it("全文没到时也能按卡名搜到", () => {
     const index = buildCardNameIndex(cards);
     const hits = searchIndexByTitle([article], "晨光", index);

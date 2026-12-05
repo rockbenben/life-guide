@@ -1,0 +1,103 @@
+name: Verify checksum handoff without publishing
+on:
+  push:
+    branches: [codex/life-guide-checksums-20261206]
+permissions:
+  contents: read
+env:
+  VERSION: 0.0.0
+  TAG: v0.0.0
+  RELEASE_ID: '42'
+  GH_TOKEN: fixture-only-no-repository-token
+jobs:
+  verify-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      checksums-artifact-id: ${{ steps.verified-checksums.outputs.artifact-id }}
+      verified-sha256: ${{ steps.verify.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Verify draft and generate SHA256SUMS
+        id: verify
+        run: |
+          set -euo pipefail
+          export REPO="$GITHUB_REPOSITORY"
+          node --import ./.github/checksum-handoff-fixture.mjs scripts/release-assets.mjs checksums
+          sha=$(sha256sum checksums/SHA256SUMS | cut -d ' ' -f 1)
+          test "$(wc -l < checksums/SHA256SUMS)" = 19
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "Verified producer SHA-256: $sha"
+      - uses: actions/upload-artifact@v7
+        id: verified-checksums
+        with:
+          name: verified-checksums-${{ github.run_attempt }}
+          path: checksums/SHA256SUMS
+          if-no-files-found: error
+      - name: Create a different file with the same basename
+        run: |
+          mkdir decoy
+          printf '%s\n' decoy > decoy/SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: decoy-checksums-${{ github.run_attempt }}
+          path: decoy/SHA256SUMS
+          if-no-files-found: error
+
+  verify-handoff:
+    needs: verify-draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [match, missing-asset, extra-asset, changed-asset-digest, changed-manifest-digest]
+    env:
+      VERIFIED_SHA256: ${{ needs.verify-draft.outputs.verified-sha256 }}
+      VERIFIED_ARTIFACT_ID: ${{ needs.verify-draft.outputs.checksums-artifact-id }}
+      TEST_CASE: ${{ matrix.case }}
+      SOURCE_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.verify-draft.outputs.checksums-artifact-id }}
+          path: verified-checksums
+      - name: Compare the transferred manifest and test the publication gate
+        run: |
+          set -euo pipefail
+          test -n "$VERIFIED_ARTIFACT_ID"
+          actual=$(sha256sum verified-checksums/SHA256SUMS | cut -d ' ' -f 1)
+          test "$actual" = "$VERIFIED_SHA256"
+          echo "PASS artifact $VERIFIED_ARTIFACT_ID matches producer SHA-256: $actual"
+          export PATCH_ATTEMPT="$RUNNER_TEMP/publish-attempt"
+          report="$RUNNER_TEMP/publish-gate.log"
+          status=0
+          GITHUB_API_URL=https://fixture.invalid NODE_OPTIONS=--import=./.github/checksum-handoff-fixture.mjs \
+            node .github/scripts/release-state.mjs publish --checksums verified-checksums/SHA256SUMS > "$report" 2>&1 || status=$?
+          cat "$report"
+          test "$status" -eq 1
+          if [ "$TEST_CASE" = match ]; then
+            test -f "$PATCH_ATTEMPT"
+            grep -Fx 'CHECKS_OK: fixture blocked the publication request' "$report"
+            echo 'PASS matching assets reached the publication boundary and the fixture blocked the request'
+          else
+            test ! -e "$PATCH_ATTEMPT"
+            case "$TEST_CASE" in
+              missing-asset|extra-asset) grep -Fx 'Draft asset inventory differs from the verified checksum manifest' "$report" ;;
+              changed-asset-digest) grep -Fx "Draft asset differs from the verified checksum manifest: LifeGuide-Setup-${VERSION}.exe" "$report" ;;
+              changed-manifest-digest) grep -Fx 'Draft asset differs from the verified checksum manifest: SHA256SUMS' "$report" ;;
+              *) exit 1 ;;
+            esac
+            echo "PASS $TEST_CASE rejected before any publication request"
+          fi

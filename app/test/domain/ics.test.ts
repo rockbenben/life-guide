@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { buildIcs } from "../../src/domain/ics.ts";
+import { buildIcs, type IcsOptions } from "../../src/domain/ics.ts";
 
 const ics = buildIcs({
   urlBase: "https://life.newzone.top/",
@@ -16,6 +16,27 @@ const ics = buildIcs({
 });
 
 describe("buildIcs", () => {
+  it("导出时整段与单卡都遵守当前模式，并排除剩下动作手动跳过的那天", () => {
+    const options: IcsOptions = {
+      urlBase: "https://life.newzone.top/", now: new Date(2026, 9, 21, 6).toISOString(), name: "生活指南",
+      cards: [{ id: "pause", source: { anchor: "原动作 50 次" }, remind: { text: "原动作" },
+        slot: "morning", variants: { sick: { skip: true } }, segments: [{ id: "adult", when: ["age:adult"] }] }],
+      routine: ["pause"],
+      cardReminders: [{ id: "card:pause", cardId: "pause", label: "原动作", mode: "daily", on: true, time: "07:00" }],
+    };
+    const sick = buildIcs({ ...options, mode: "sick" });
+    expect(sick).not.toMatch(/UID:life-guide-(morning|card-pause)@/);
+    expect(sick).toContain("UID:life-guide-evening@");
+    const normal = buildIcs(options);
+    expect(normal).toContain("UID:life-guide-morning@");
+    expect(normal).toContain("UID:life-guide-card-pause@");
+    expect(normal).not.toContain("50 次");
+    const mixed = buildIcs({ ...options, mode: "sick", routine: ["pause", "active"], skipped: { active: "2026-10-21" },
+      cards: [...options.cards!, { id: "active", slot: "morning", source: { anchor: "继续的动作" }, remind: { text: "继续的动作" } }] });
+    expect(mixed).toContain("UID:life-guide-morning@");
+    expect(mixed).toContain("EXDATE:20261021T070000");
+    expect(mixed).not.toContain("UID:life-guide-card-pause@");
+  });
   it("是一个合法的 VCALENDAR", () => {
     expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(ics.trimEnd().endsWith("END:VCALENDAR")).toBe(true);

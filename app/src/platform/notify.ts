@@ -490,8 +490,8 @@ export async function showNow(
     const plugin = localPlugin();
     if (!plugin) return;
     try {
-      // 同样按「用户允不允许」决定要不要精确（见 schedule 里那段注释）：
-      // 试一下也不该把用户拽去系统授权页。
+      // 计时归零也会走到这里，只有用户手动点「允许通知」才能触发授权。
+      if ((await plugin.checkPermissions()).display !== "granted") return;
       const exact = (await exactAlarmStatus()).granted;
       await plugin.schedule({
         notifications: [
@@ -547,12 +547,12 @@ export async function exactAlarmStatus(): Promise<{
 }> {
   if (notifyKind() !== "native") return { needed: false, granted: true };
   const plugin = localPlugin();
-  if (!plugin?.checkExactNotificationSetting) return { needed: false, granted: true };
+  if (!plugin?.checkExactNotificationSetting) return { needed: false, granted: false };
   try {
     const res = await plugin.checkExactNotificationSetting();
     return { needed: true, granted: res.exact_alarm === "granted" };
   } catch {
-    return { needed: false, granted: true };
+    return { needed: false, granted: false };
   }
 }
 
@@ -597,12 +597,8 @@ export function nativeNotifications(
   const common = { title: spec.title, body: spec.body };
 
   if (r.mode === "once") {
-    if (!r.date) return [];
-    const at = new Date(`${r.date}T00:00:00`);
-    if (Number.isNaN(at.getTime())) return [];
-    at.setHours(t.hour, t.minute, 0, 0);
-    if (at.getTime() <= Date.now()) return [];
-    return [{ id: base, ...common, schedule: { at } }];
+    const at = nextOccurrence(r, new Date());
+    return at ? [{ id: base, ...common, schedule: { at } }] : [];
   }
 
   /**

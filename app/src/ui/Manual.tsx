@@ -11,8 +11,7 @@ import { UiIcon } from "./UiIcon.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { CardView } from "./Card.tsx";
-import { useConditions } from "./Conditions.tsx";
-import { canJoinRoutine, type Card } from "../domain/routine.ts";
+import { canJoinRoutine, type Card, type Mode } from "../domain/routine.ts";
 import type { ManualArticle, ManualIndexEntry } from "../domain/manual.ts";
 import { cardName, displayNames } from "../domain/lines.ts";
 import { isConditionCard } from "../domain/notices.ts";
@@ -31,6 +30,8 @@ import {
 } from "../domain/manual.ts";
 
 export interface ManualProps {
+  userTags?: string[];
+  mode?: Mode;
   /** 全文（manual.json）。第一次进手册时可能还没取 —— 列表先用 index 画。 */
   articles: ManualArticle[];
   /** 目录（cards.json 里的 articles）：path/title/kind，够画列表。 */
@@ -75,6 +76,8 @@ export interface ManualProps {
 }
 
 export function Manual({
+  userTags = ["age:adult"],
+  mode = "normal",
   articles,
   index,
   cards,
@@ -109,9 +112,6 @@ export function Manual({
     searchRef.current?.focus();
     searchRef.current?.select();
   }, [searchFocusTick]);
-  // 文章里的动作卡也要用同一套人群标签：否则读者在手册里看到「踮脚」，
-  // 加入日常却变成「深蹲」，同一张卡两种动作。
-  const cond = useConditions();
 
   // 快照根下的 README 是目录页，不当文章铺出来。
   // 有目录就用目录（不必等全文）；测试/旧调用只给了 articles 时退回全文。
@@ -122,9 +122,9 @@ export function Manual({
   const fullLoaded = articles.length > 0;
   // 卡名索引：用户在「今天」页看到的词，手册里也要搜得到
   // （卡名是内容层起的策展名，原文里未必有那个词）
-  const nameIndex = useMemo(() => buildCardNameIndex(cards), [cards]);
   /** 屏上显示的那个名字（与今天页完全一致） */
-  const shownNames = useMemo(() => displayNames(cards), [cards]);
+  const shownNames = useMemo(() => displayNames(cards, userTags), [cards, userTags]);
+  const nameIndex = useMemo(() => buildCardNameIndex(cards, shownNames), [cards, shownNames]);
   /**
    * 「常用」：默认清单里的那几张（内容层策展的「每天固定做的几件事」）。
    *
@@ -280,7 +280,8 @@ export function Manual({
       <ArticleView
         article={open}
         cards={cards}
-        userTags={cond.tags}
+        mode={mode}
+        userTags={userTags}
         anchor={anchor}
         hasPrevious={hasArticleHistory}
         onBack={() => (onArticleBack ?? (() => onPath(null)))()}
@@ -440,6 +441,7 @@ export interface ArticleViewProps {
   article: ManualArticle;
   cards: Card[];
   userTags?: string[];
+  mode?: Mode;
   /** 从内链跳进来时要落到的小节标题 */
   anchor?: string;
   /** 有上一篇可回：返回键写「上一篇」，否则写「手册」 */
@@ -460,6 +462,7 @@ export function ArticleView({
   article,
   cards,
   userTags = [],
+  mode = "normal",
   anchor,
   hasPrevious,
   onBack,
@@ -526,13 +529,13 @@ export function ArticleView({
     .filter((c) => !routineIds?.includes(c.id))
     .map((c) => c.id);
   // 屏上叫什么：一个小节拆出多张卡时名字会撞车，回落到这张卡在做什么
-  const names = useMemo(() => displayNames(cards), [cards]);
+  const names = useMemo(() => displayNames(cards, userTags), [cards, userTags]);
 
   const readCard = (c: Card) => (
     <CardView
       key={c.id}
       card={c}
-      mode="normal"
+      mode={mode}
       userTags={userTags}
       done={false}
       streakDays={0}
