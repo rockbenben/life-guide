@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createWindowStateKeeper, DEFAULT_BOUNDS } from "./window-state.mjs";
+import { createWindowStateKeeper, DEFAULT_BOUNDS, restoreWindowBounds } from "./window-state.mjs";
 
 function memStore(init = {}) {
   const data = { ...init };
@@ -45,6 +45,18 @@ test("没存过时用默认尺寸", () => {
   const saved = createWindowStateKeeper(memStore()).saved;
   assert.equal(saved.width, DEFAULT_BOUNDS.width);
   assert.equal(saved.height, DEFAULT_BOUNDS.height);
+});
+
+test("副屏仍连接时保留负坐标，拔掉副屏后按原尺寸重新定位", () => {
+  const main = { x: 0, y: 0, width: 1920, height: 1040 };
+  const secondary = { x: -1920, y: 0, width: 1920, height: 1040 };
+  const saved = { x: -1700, y: 80, width: 900, height: 700 };
+  assert.deepEqual(restoreWindowBounds(saved, [main, secondary]), saved);
+  assert.deepEqual(restoreWindowBounds(saved, [main]), { width: 900, height: 700 });
+  assert.deepEqual(restoreWindowBounds({ ...saved, x: 90, y: -150 }, [main]), {
+    width: 900,
+    height: 700,
+  });
 });
 
 test("改大小会存下来", () => {

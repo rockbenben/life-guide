@@ -5,6 +5,15 @@
  */
 export const DEFAULT_BOUNDS = { width: 1180, height: 860 };
 
+export function restoreWindowBounds(saved, workAreas) {
+  const { x, y, width = DEFAULT_BOUNDS.width, height = DEFAULT_BOUNDS.height } = saved;
+  const visible = workAreas.some(
+    (area) =>
+      x < area.x + area.width && x + width > area.x && y >= area.y && y < area.y + area.height,
+  );
+  return visible ? { x, y, width, height } : { width, height };
+}
+
 /**
  * @param {{get: (key: string, fallback: any) => any, set: (key: string, value: any) => void}} store
  */

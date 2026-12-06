@@ -42,7 +42,7 @@
     "lint:fix": "markdownlint --fix \"**/*.md\""
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261109.1",
+    "@cloudflare/workers-types": "5.20261203.1",
     "@types/node": "^26.6.5",
     "fake-indexeddb": "^6.2.6",
     "ical.js": "2.2.1",
@@ -52,19 +52,20 @@
     "sharp": "^0.35.5",
     "typescript": "^5.9.2",
     "vitest": "^5.1.0",
-    "wrangler": "4.158.0"
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "@capacitor/core": "8.5.3",
     "@electron/universal": {
-      "minimatch@>=7 <11": "11.0.5"
+      "minimatch@>=7 <11": "11.0.9"
     },
     "app-builder-lib": {
-      "minimatch@>=7 <11": "11.0.5"
+      "minimatch@>=7 <11": "11.0.9"
     },
     "markdownlint-cli": {
-      "minimatch@>=7 <11": "11.0.5"
+      "minimatch@>=7 <11": "11.0.9"
     },
+    "tar@^7": "^8.1.3",
     "micromark-extension-math": {
       "katex": "0.18.2"
     },

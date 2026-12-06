@@ -12,7 +12,7 @@
  * sandbox 打开；网页权限默认全拒（只需要 app:// 里的静态资源）；
  * 打包时用 fuses 关掉 runAsNode / NODE_OPTIONS，并只从 app.asar 加载代码。
  */
-import { app, BrowserWindow, Menu, globalShortcut, ipcMain, session, shell } from "electron";
+import { app, BrowserWindow, Menu, globalShortcut, ipcMain, screen, session, shell } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,7 +25,7 @@ import { navigationDecision, isTrustedSender } from "./lib/navigation.mjs";
 import { setupTray } from "./lib/tray.mjs";
 import { buildMenu } from "./lib/menu.mjs";
 import { createStore } from "./lib/store.mjs";
-import { createWindowStateKeeper } from "./lib/window-state.mjs";
+import { createWindowStateKeeper, restoreWindowBounds } from "./lib/window-state.mjs";
 import { linuxLoginItem } from "./lib/linux-login-item.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -90,12 +90,10 @@ let win = null;
 let tray = null;
 
 function createWindow() {
-  const bounds = windowState.saved;
+  const workAreas = screen.getAllDisplays().map(({ workArea }) => workArea);
+  const bounds = restoreWindowBounds(windowState.saved, workAreas);
   const w = new BrowserWindow({
-    width: bounds.width ?? 1180,
-    height: bounds.height ?? 860,
-    x: bounds.x,
-    y: bounds.y,
+    ...bounds,
     minWidth: 480,
     minHeight: 520,
     backgroundColor: PAPER,
