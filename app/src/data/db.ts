@@ -131,12 +131,12 @@ interface LifeDB extends DBSchema {
     key: string;
     value: SettingRow;
   };
-  /** 用户自己加的习惯（v2 起） */
+  /** 用户自己加的习惯（`life-guide-v2` 建库时就建好） */
   custom: {
     key: string;
     value: CustomHabit;
   };
-  /** 删除标记（v3 起）：多设备同步时，删掉的东西不能在对面的设备上复活 */
+  /** 删除标记：多设备同步时，删掉的东西不能在对面的设备上复活 */
   tombstones: {
     key: string;
     value: Tombstone;

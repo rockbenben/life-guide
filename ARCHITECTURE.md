@@ -49,15 +49,18 @@ life-guide/
 │   │   │   └── errata.ts     R13：快照 sha256 ↔ SOURCE.lock ↔ ERRATA.md；media.lock 完整性
 │   │   ├── cards/
 │   │   │   ├── load.ts       读 yaml，按 schema 校验结构
+│   │   │   ├── quotes.ts     引文剥除（构建产物不带引文）
 │   │   │   └── fingerprint.ts 卡片内容指纹（排除 review 字段本身）
 │   │   ├── rules/index.ts    R1–R6、R8–R10、R14、R16、R17 都在这一个文件里
-│   │   ├── budget.ts         R7 忙档预算 + R12 审阅签字
-│   │   ├── review.ts         人工签字：写入 { by, date, hash }（用 Document API，保留注释）
+│   │   ├── budget.ts         R7 忙档预算
+│   │   ├── review.ts         R12 人工签字：写入 { by, date, hash }（用 Document API，保留注释）
 │   │   ├── default-routine.ts R15 默认清单：卡在、已签字、不重复
 │   │   ├── slot.ts           时段复查证据表（content:slot-check）
 │   │   ├── build.ts          签字有效的 reviewed 卡 → cards.json；全文 → manual.json；
 │   │   │                     图片 URL 重写为本地路径，并只拷贝用到的图片到 app/public/media/
 │   │   ├── signing-list.ts   把「机器没挑出毛病」的卡排成待签字清单
+│   │   ├── card-names.ts / card-name-tool.ts  补名名册与写盘工具（content:card-names）
+│   │   ├── content-audit.ts  全面审计：校验器看不见的那几类错（content:audit-content）
 │   │   ├── repair-quotes.ts  把引文漏掉的原文段补进去（只动 draft）
 │   │   ├── step-duration.ts  步级时长：从步骤里认「这一步做多久」（纯逻辑）
 │   │   ├── step-duration-verdicts.ts  人工裁定：机器判不准的那些（带理由）
@@ -68,8 +71,9 @@ life-guide/
 │   │                         slot-check | approx-check | step-duration | card-names |
 │   │                         audit-content | repair-quotes
 │   └── test/                 rules · build · errata · extract · audit · content-audit ·
-│                             default-routine · card-names · signing-list · step-duration ·
-│                             duration-grounding · repair-quotes · media-optimize 的单元测试
+│                             card-ids · card-names · card-validation · default-routine ·
+│                             signing-list · step-duration · duration-grounding ·
+│                             repair-quotes · media-optimize 的单元测试
 ├── app/                      PWA
 │   ├── index.html            入口 HTML，指向 /src/index.tsx
 │   ├── vite.config.ts
@@ -84,15 +88,18 @@ life-guide/
 │   │   ├── main.tsx          App 组件、页签 / 文章历史状态、cards.json 与 manual.json 加载
 │   │   ├── domain/           纯函数，无 DOM、无存储，全部单测
 │   │   │   ├── day.ts        04:00 日界线、时段判定（00–04 算前一天的晚间）
+│   │   │   ├── clock.ts      单调时钟：本机改动的时间戳只增不减，并吸收远端时刻
 │   │   │   ├── routine.ts    模式 → 做哪几步（filterByMode）；耗时 basis（quote / derived / unknown）
 │   │   │   ├── segments.ts   人群分档 → 换动作/剂量/禁忌
 │   │   │   ├── conditions.ts 模式 + 人群标签（年龄档单选、状态多选）
 │   │   │   ├── cadence.ts    每天 / 每周 / 每月；周期键与「本周期已完成」
 │   │   │   ├── manual.ts     手册搜索 / 分类 / 内链与文章索引
+│   │   │   ├── manual-index.ts 手册目录索引查找（cards.json 与 manual.json 的路径口径不同）
 │   │   │   ├── markdown.ts   markdown 渲染 + 内链解析
 │   │   │   ├── notices.ts    疾病卡判定与提示分级
 │   │   │   ├── reminders.ts  提醒规则、下一次时刻、默认模式、「今天不做」只跳这一次
-│   │   │   ├── daily.ts      今天只放自己挑的（todaysCards / starterPack / 轮换一张）
+│   │   │   ├── daily.ts      今天只放自己挑的（todaysCards / starterPack / 发现轮换三张）
+│   │   │   ├── former.ts     formerIds：旧 id 建表、解链、迁移用户数据
 │   │   │   ├── skip.ts        「今天不做」：只跳当天，可撤销，次日自然回来
 │   │   │   ├── lines.ts      收起态三行契约：名取内容层动作名、数字不重复、耗时四态如实
 │   │   │   ├── timer.ts      计时器：形态由时长决定（知道就倒计时 / 不知道就正计时）、读数、到点判定
@@ -100,19 +107,27 @@ life-guide/
 │   │   │   ├── custom.ts     用户自己加的习惯 → 一张卡
 │   │   │   ├── progress.ts   事件日志 → 累计天数与页边的 14 格印迹
 │   │   │   ├── update.ts     更新状态 → 人话
+│   │   │   ├── sync.ts       同步合并规则（纯函数：幂等、与顺序无关）
+│   │   │   ├── sync-share.ts 同步配置串的导出 / 导入（含口令与令牌，用完即删）
 │   │   │   └── ics.ts        生成日历文件（定时事件 + 卡片提醒 + VALARM + EXDATE）
 │   │   ├── data/
 │   │   │   ├── db.ts         IndexedDB：events、settings、custom、tombstones
+│   │   │   ├── validate.ts   备份 / 同步载荷的版本与形状校验（备份 7、载荷 2）
+│   │   │   ├── migrate.ts    把用户数据里的旧卡 id 换成新 id（formerIds）
 │   │   │   ├── useRoutine.ts 「我的日常」与习惯（清单只有这一份）
 │   │   │   ├── backup.ts     JSON 导出 / 导入（带版本号）
 │   │   │   ├── sync.ts       同步客户端：读本地 → 拉远端 → 合并 → 写回 → 推上去
 │   │   │   ├── sync-crypto.ts 口令 → 空间 id + AES-GCM 密钥；密文的加解密
 │   │   │   ├── sync-http.ts  走 HTTP 的传输层（SyncTransport 的一个实现）
-│   │   │   └── useAutoSync.ts 打开 App / 回到前台时自动同步一次
-│   │   ├── platform/         notify.ts（三端通知）/ update.ts（桌面更新桥）
+│   │   │   ├── sync-github.ts / sync-webdav.ts  另外两个落点（GitHub 仓库 / 网盘）
+│   │   │   └── useAutoSync.ts 打开 App / 回到前台 / 本地改动后自动同步
+│   │   ├── platform/         notify.ts（三端通知）· update.ts（桌面更新桥）
+│   │   │                     · http.ts（WebDAV 请求跨三端）· desktop.ts（自启 / 托盘）
+│   │   │                     · mobile.ts（触觉 / 返回键 / 版本检查）
 │   │   ├── ui/               Today / TodaySidebar / TodayLog / Card / Manual / Settings /
 │   │   │                     Conditions / DiscoverPanel / SortPanel / SortableRow / Reminder /
-│   │   │                     Timer / StepTimer / HabitForm / Disclaimer / UiIcon（手帖行 + 用法用量表）
+│   │   │                     Timer / StepTimer / HabitForm / RadioOptions / Disclaimer /
+│   │   │                     UiIcon（导航图标）
 │   │   └── style.css         设计令牌（和紙 / 夜紙）+ 自写的组件层（lg- 前缀）
 │   └── test/
 │       ├── domain/*.test.ts   纯函数
@@ -122,8 +137,10 @@ life-guide/
 ├── desktop/                  桌面端：Electron 壳（跑同一份 app/dist）
 │   ├── main.mjs              生命周期、窗口、托盘、导航守卫
 │   ├── preload.cjs           页面与 Node 之间那条极窄的缝
-│   ├── lib/                  protocol · navigation · reminders · updater · tray · menu
-│   │                         （reminder-timing / update-events / window-state 是纯逻辑，可单测）
+│   ├── lib/                  protocol / protocol-headers · navigation · reminders · updater
+│   │                         · tray · menu / menu-template · dav / dav-client（局域网 WebDAV）
+│   │                         （reminder-timing / update-events / window-state / store /
+│   │                          linux-login-item 是纯逻辑，可单测）
 │   ├── lib/*.test.mjs        纯逻辑的 node --test（npm run test:desktop）
 │   └── build/                打包与托盘用的图标
 ├── mobile/                   手机端：Capacitor 壳（跑同一份 app/dist）

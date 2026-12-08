@@ -5,7 +5,7 @@
  * 清单要「事件日志、提醒、模式与人群标签」。
  *
  * **清单长了要能收起来**（2026-10-31 加）：默认清单扩到 40 张之后，
- * 这一段随时会有 30 多张 —— 全铺开就是一屏目录，正是这个项目要否定的用法。
+ * 这一段会有 28～34 张 —— 全铺开就是一屏目录，正是这个项目要否定的用法。
  * 所以先铺前 `LOG_CHUNK` 张，其余收在一行「还有 N 件」里。
  * 折叠与卡内步骤的折叠同一形态（`lg-more` 那颗键）。
  */
@@ -137,7 +137,7 @@ export function TodayLog({
   allOpen: allOpenProp,
   onAllOpenChange,
 }: TodayLogProps) {
-  // 清单长了先铺前几张，其余收起来（默认清单 40 张后随时那一档有 30 多张）。
+  // 清单长了先铺前几张，其余收起来（默认清单 40 张后这一段有 28～34 张）。
   // 状态由父组件管（页边那行「先铺 N 张」也要知道现在收着还是展着）。
   const [localOpen, setLocalOpen] = useState(false);
   const allOpen = allOpenProp ?? localOpen;
