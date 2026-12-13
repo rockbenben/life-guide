@@ -10,7 +10,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nativeNotifications, schedule, showNow } from "../../src/platform/notify.ts";
+import { nativeNotifications, onReminderClick, schedule, showNow } from "../../src/platform/notify.ts";
 import type { Reminder, ReminderSpec } from "../../src/domain/reminders.ts";
 
 function spec(rule: Partial<Reminder>, index = 0): ReminderSpec {
@@ -194,3 +194,65 @@ describe("手机端排程：通知权限", () => {
     expect(calls.exact).toBe(false);
   });
 });
+
+/**
+ * 手机端点通知 → 直达卡片：这块最容易漏的是「注册句柄的形状」。
+ *
+ * Capacitor 的原生注入层（Android 的 JSExport / iOS 的 JSExport.swift）把
+ * `Capacitor.Plugins.LocalNotifications.addListener` 直接接到 `Capacitor.addListener` 上，
+ * 后者**同步**返回 `{ remove }`；只有 import 了 @capacitor/core 的插件代理才返回 Promise。
+ * 这个 App 故意不 import（PWA 包体），所以拿到的就是同步句柄。
+ */
+describe("手机端：点通知的回调注册", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("原生注入的同步句柄也能注册、回调、退订（不能当 Promise 用）", async () => {
+    const listeners: ((action: unknown) => void)[] = [];
+    const removed: string[] = [];
+    vi.stubGlobal("window", {
+      Capacitor: {
+        isNativePlatform: () => true,
+        Plugins: {
+          LocalNotifications: {
+            addListener: (event: string, callback: (action: unknown) => void) => {
+              listeners.push(callback);
+              return { remove: async () => { removed.push(event); } };
+            },
+          },
+        },
+      },
+    });
+
+    const targets: unknown[] = [];
+    const off = onReminderClick((target) => targets.push(target));
+
+    expect(listeners).toHaveLength(1);
+    listeners[0]({ notification: { extra: { reminderId: "card:a", slot: "morning" } } });
+    expect(targets).toEqual([{ id: "card:a", slot: "morning", cardId: undefined }]);
+
+    off();
+    expect(removed).toEqual(["localNotificationActionPerformed"]);
+  });
+
+  it("被 @capacitor/core 包装成 Promise 的句柄也认（两种形状都要能退订）", async () => {
+    const removed: string[] = [];
+    vi.stubGlobal("window", {
+      Capacitor: {
+        isNativePlatform: () => true,
+        Plugins: {
+          LocalNotifications: {
+            addListener: () =>
+              Promise.resolve({ remove: async () => { removed.push("promise"); } }),
+          },
+        },
+      },
+    });
+
+    const off = onReminderClick(() => {});
+    await Promise.resolve();
+    await Promise.resolve();
+    off();
+    expect(removed).toEqual(["promise"]);
+  });
+});
+

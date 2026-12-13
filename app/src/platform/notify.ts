@@ -72,6 +72,9 @@ interface NativeNotificationList {
   notifications: { id: number; extra?: { lifeGuideReminder?: string } }[];
 }
 
+/** 注册监听器拿到的退订句柄（形状见 CapacitorPlugins.addListener 的说明）。 */
+type ListenerHandle = { remove: () => Promise<void> };
+
 interface CapacitorPlugins {
   LocalNotifications?: {
     checkPermissions(): Promise<{ display: string }>;
@@ -109,6 +112,15 @@ interface CapacitorPlugins {
     cancel(opts: { notifications: { id: number }[] }): Promise<void>;
     getPending(): Promise<NativeNotificationList>;
     getAll?(options: { state: "SCHEDULED" }): Promise<NativeNotificationList>;
+    /**
+     * 注册「点了通知」的回调。
+     *
+     * **返回值有两种形状**：Capacitor 原生注入的那层插件代理（Android 的 JSExport、
+     * iOS 的 JSExport.swift 把 addListener 直接接到 Capacitor.addListener 上）
+     * 是**同步**返回 `{ remove }` 的；只有 import 了 @capacitor/core 的代理才包成 Promise。
+     * 这个 App 不 import core（不为手机上多背一个运行时），拿到的就是同步句柄 ——
+     * 当 Promise 用会在启动时抛 TypeError，点通知也就不跳转了。
+     */
     addListener?(
       eventName: "localNotificationActionPerformed",
       listenerFunc: (action: {
@@ -116,7 +128,7 @@ interface CapacitorPlugins {
           extra?: { reminderId?: string; slot?: string; cardId?: string };
         };
       }) => void,
-    ): Promise<{ remove: () => Promise<void> }>;
+    ): ListenerHandle | Promise<ListenerHandle>;
   };
 }
 
@@ -402,21 +414,26 @@ export function onReminderClick(cb: (target: ReminderClickTarget) => void): () =
     if (plugin?.addListener) {
       let disposed = false;
       let removeFn: (() => Promise<void>) | null = null;
-      void plugin
-        .addListener("localNotificationActionPerformed", (action) => {
-          const extra = action?.notification?.extra;
-          if (!extra) return;
-          cb({
-            id: extra.reminderId,
-            slot: extra.slot,
-            cardId: extra.cardId,
-          });
-        })
-        .then((handle) => {
-          if (disposed) void handle.remove();
-          else removeFn = handle.remove;
-        })
-        .catch(() => {});
+      const attach = (handle: ListenerHandle | undefined) => {
+        if (!handle || typeof handle.remove !== "function") return;
+        if (disposed) void handle.remove();
+        else removeFn = handle.remove;
+      };
+      const registered = plugin.addListener("localNotificationActionPerformed", (action) => {
+        const extra = action?.notification?.extra;
+        if (!extra) return;
+        cb({
+          id: extra.reminderId,
+          slot: extra.slot,
+          cardId: extra.cardId,
+        });
+      });
+      // 原生注入的代理同步返回句柄；core 包装过的才是 Promise。两种都要能退订。
+      if (registered && typeof (registered as Promise<ListenerHandle>).then === "function") {
+        void (registered as Promise<ListenerHandle>).then(attach).catch(() => {});
+      } else {
+        attach(registered as ListenerHandle | undefined);
+      }
       cleanups.push(() => {
         disposed = true;
         if (removeFn) void removeFn();
