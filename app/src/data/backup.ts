@@ -58,6 +58,19 @@ export async function buildBackup(): Promise<Backup> {
   };
 }
 
+/**
+ * 文件名里的日期取**本机时区**。
+ *
+ * 不能切 `exportedAt`（ISO、UTC）：UTC+8 的用户在 08:00 前导出，文件名会写着
+ * 昨天的日期 —— 看着像拿错了旧备份，几份备份按名字排也乱。JSON 里的
+ * `exportedAt` 仍然是 UTC 的机器时间，只有给人看的这个文件名按本地日期。
+ */
+function localDateStamp(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function downloadBackup(backup: Backup): void {
   const blob = new Blob([JSON.stringify(backup, null, 2)], {
     type: "application/json",
@@ -65,7 +78,7 @@ export function downloadBackup(backup: Backup): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `life-guide-backup-${backup.exportedAt.slice(0, 10)}.json`;
+  a.download = `life-guide-backup-${localDateStamp(backup.exportedAt)}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
