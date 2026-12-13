@@ -1502,8 +1502,9 @@ Fast 4G = 1.6 Mbps / 150 ms，Slow 4G = 400 kbps / 400 ms，CPU 4×；数字只�
    再加上 6.7 KB 共享运行时。手册/设置/调顺序第一次点会有一个很短的「加载中…」。
 2. **cards.json 预加载**：`index.html` 用
    `<link rel=preload as=fetch crossorigin=anonymous>`，`main.tsx` 的 fetch
-   同步用 `credentials:"omit"`。卡片数据从「JS 执行完才发请求」变成与 JS 并行，
-   首卡约快 0.4 s。
+   用默认凭据（same-origin）—— **不能写 `credentials:"omit"`**：对不上，
+   预加载会被丢弃（Chrome 控制台会报 credentials mode does not match）。
+   卡片数据从「JS 执行完才发请求」变成与 JS 并行，首卡约快 0.4 s。
 3. **产物只留 App 读的字段**：`stripQuotes` 再剥 `review`（签字指纹）、`status`、
    卡级 `images`、无模式版本卡的步骤 `id`；`articleKind` 只在疾病卡上保留。
    `cards.json` 少 98 KB（gzip 少 26 KB），事实字段一条没动。

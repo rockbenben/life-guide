@@ -37,7 +37,9 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <!-- 卡片数据是首屏的关键资源：让浏览器在下载 JS 的同时就开始取它，
          别等 JS 执行完才发现还要再等一个 cards.json 的请求。
-         credentials 与 main.tsx 的 fetch 一致（omit），否则预加载会被丢弃。 -->
+         as=fetch 要带 crossorigin=anonymous（按 CORS 模式取、凭据用默认的
+         same-origin）；main.tsx 的 fetch 也必须保持默认凭据 —— 写成
+         credentials:"omit" 就对不上，预加载会被丢弃。 -->
     <link rel="preload" href="./cards.json" as="fetch" type="application/json" crossorigin="anonymous" />
   </head>
   <body>

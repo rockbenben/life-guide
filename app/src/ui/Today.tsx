@@ -362,6 +362,18 @@ export function Today({
     [mine, mode, doneCardIdsToday],
   );
   const visibleMine = onlyUndone ? undoneMine : mine;
+
+  /**
+   * 加一张之后，这一段清单会多出几张藏在「还有 N 件」里。
+   *
+   * 只在落点就是当前这一段时算得出来：TodayLog 拿到的就是 visibleMine，
+   * 新卡没做过、没跳过，正好 +1。落点在别的时段就不知道那边收着几张，那句省略。
+   */
+  function hiddenAfterAdd(landsHere: boolean): number {
+    if (!landsHere || logOpen) return 0;
+    return Math.max(0, visibleMine.length + 1 - LOG_CHUNK);
+  }
+
   const activeDays = totalActiveDays(events);
   const dots = recentActivity(events, DOT_DAYS, today);
 
@@ -439,7 +451,10 @@ export function Today({
   async function addToMyRoutine(card: Card) {
     await routine.add(card.id);
     // 不重置 packOffset：加走一张只该补那一格，不该把另外两张也换掉。
-    setFlash(`「${cardNameOf(card)}」已放进日常。`);
+    const landing = landingSlot(card.slot, slot);
+    setFlash(
+      addedFlash(cardNameOf(card), SLOT_LABELS[landing], hiddenAfterAdd(landing === slot)),
+    );
   }
 
   function nextPicks() {
@@ -477,10 +492,13 @@ export function Today({
   /* -------------------------------------------------------- 自定义习惯 */
 
   /** 加一条自己的习惯：建卡 + 放进「我的日常」。 */
-  async function addHabit(name: string, text: string, slot: HabitSlot) {
-    await routine.addHabit(name, text, slot);
+  async function addHabit(name: string, text: string, habitSlot: HabitSlot) {
+    await routine.addHabit(name, text, habitSlot);
     setHabitForm(null);
-    setFlash(`「${name}」已放进日常。`);
+    const landing = landingSlot(habitSlot, slot);
+    setFlash(
+      addedFlash(name, SLOT_LABELS[landing], hiddenAfterAdd(landing === slot)),
+    );
   }
 
   /** 改一条自己的习惯。 */
@@ -876,6 +894,28 @@ export function Today({
 function actionLine(card: Card): string {
   const t = card.remind.text.replace(/\s+/g, " ").trim();
   return t.length > 22 ? t.slice(0, 22) + "…" : t;
+}
+
+/**
+ * 「已放进日常」的提示：说清落在哪一段、清单里怎么找。
+ *
+ * 新加的卡排在日常末尾（data/useRoutine.ts 的 addMany / addHabit 都往数组尾部放），
+ * 于是它也是那一段清单的最后一张；清单长时最后几张会被「还有 N 件」收起来。
+ * 这两句不说全，用户加完在屏上没看见，就会以为没加进去。
+ */
+function addedFlash(name: string, slotLabel: string, hidden: number): string {
+  const fold = hidden > 0 ? `；没看到就点「还有 ${hidden} 件，全展开」` : "";
+  return `「${name}」已放进日常（在「${slotLabel}」清单末尾${fold}）。`;
+}
+
+/**
+ * 新加的卡会落在哪一段。
+ *
+ * 卡属于当前这一段（「随时」的卡属于每一段）就留在眼前；不属于的话去它自己的第一段 ——
+ * 提示里报那一段，用户知道该切到哪。
+ */
+function landingSlot(cardSlot: Card["slot"], current: Slot): Slot {
+  return matchesCardSlot(cardSlot, current) ? current : firstCardSlot(cardSlot);
 }
 
 /** 空时段里给两颗换段键 —— 停在「这一段没动作」不如直接带人去看别段。 */

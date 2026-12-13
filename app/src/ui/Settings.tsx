@@ -158,6 +158,13 @@ export function Settings({
   const [syncPreferences, setSyncPreferences] = useState<SyncPreferences | null>(null);
   const syncOn = syncPreferences?.enabled ?? false;
   const syncKind = syncPreferences?.kind ?? "webdav";
+  /**
+   * 同步开着但还没填完：那时一个字节也传不出去。
+   * 页首不能再说「只上传密文」—— 那是在说它已经工作了。
+   */
+  const syncProblem = syncPreferences
+    ? syncConfigProblem(activeSyncConfig(syncPreferences))
+    : null;
   const [syncBusy, setSyncBusy] = useState(false);
   /** 同步的结果（留在这一节里，别一闪而过） */
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
@@ -336,7 +343,11 @@ export function Settings({
         <div class="lg-topbar">
           <h1 class="lg-h1">设置</h1>
           <span class="lg-dateline">
-            {syncOn ? "同步已开 · 只上传密文" : "只在本机，不上传"}
+            {!syncOn
+              ? "只在本机，不上传"
+              : syncProblem
+                ? "同步已开 · 还没填完"
+                : "同步已开 · 只上传密文"}
           </span>
         </div>
 

@@ -193,8 +193,10 @@ export function App() {
       setLoading(true);
       setError(null);
       try {
-        // credentials: omit 必须与 index.html 的 preload 一致，否则预加载作废
-        const res = await fetch("cards.json", { credentials: "omit" });
+        // 凭据用默认的 same-origin：与 index.html 的 preload 一致
+        // （crossorigin=anonymous 的预加载就是 CORS 模式 + 默认凭据；
+        //  写成 credentials:"omit" 会让预加载作废）。
+        const res = await fetch("cards.json");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const bundle = await res.json();
         const loaded: Card[] = bundle.cards ?? [];
