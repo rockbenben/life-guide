@@ -5,7 +5,8 @@
  *   content import --blog <path> [--commit <sha>] [--dry-run]
  *   content check
  *   content build
- *   content review <cardId> --by <name>
+ *   content review <cardId> --by <name> [--resign]
+ *   content review --all --by <name>
  *   content review --list <清单.md> --by <name>
  *   content signing-list
  *   content draft <article> [--all] [--dry-run]
@@ -13,9 +14,13 @@
  *   content audit --all-cards [--article <path>]
  *   content slot-check
  *   content approx-check
+ *   content step-duration [--apply] [--overwrite] [--card <id>]
+ *   content card-names [--apply]
+ *   content audit-content
  *   content repair-quotes
  *
- * CI 只跑 check 与 build，两者都只读不写（见 AGENTS.md §4.3）。
+ * CI 只跑 check 与 build：check 只读；build 只写 app/public 的构建产物
+ * （cards.json / manual.json / media），不改内容层文件（见 AGENTS.md §4.3）。
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -321,7 +326,7 @@ async function cmdBuild(): Promise<number> {
   const outDir = path.join(ROOT, "app", "public");
   fs.mkdirSync(outDir, { recursive: true });
   // **紧凑输出，不缩进**：这两个文件是给机器读的（卡片文件每次启动都要取）。
-  // 2 空格缩进会让 cards.json 从 534 KB 涨到 750 KB、manual.json 从 811 KB 涨到 844 KB ——
+  // 2 空格缩进会让 cards.json 从 542 KB 涨到 768 KB、manual.json 从 811 KB 涨到 844 KB ——
   // 缩进是给人看的，这里没有人看；卡片文件每次启动会白传两百多 KB。
   fs.writeFileSync(path.join(outDir, "cards.json"), JSON.stringify(bundle) + "\n", "utf8");
 

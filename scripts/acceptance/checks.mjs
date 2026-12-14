@@ -1,17 +1,28 @@
 /**
- * 浏览器级验收（共 11 项）：
+ * 浏览器级验收（共 23 项；22 个检查函数，checkStartupSyncRecovery 以正常/迁移中断各跑一次）：
  *
- *   1. 断网可完整使用一天        → checkOffline
- *   2. .ics 导入后按时提醒        → checkIcs（真机导入没法自动化，只能验文件本身对不对）
- *   3. 导出 → 清空 → 导入逐条一致 → checkEventsRoundTrip
- *   4. 卡片上设的提醒存得住       → checkCardReminder
- *   5. 移出/放回默认/周期撤销/批量撤销 → checkReminderLifecycle
- *   6. 今天不做只跳过当天，可撤销，移出日常才是永久 → checkSkipToday
- *   7. 展开的卡点别处就收起        → checkCardCollapse
- *   8. 计时器数得对、形态对       → checkTimer
- *   9. 分步计时按步走、归零跳步、暂停/重做/补做 → checkStepTimer
- *  10. 导航去哪一页              → checkNavigation
- *  11. 导入备份后清单跟着换       → checkImportRefreshesRoutine
+ *   1. 断网可完整使用一天                        → checkOffline
+ *   2. .ics 导出为两条定时重复事件               → checkIcs（真机导入没法自动化，只能验文件本身）
+ *   3. 导出 → 清空 → 导入后事件日志逐条一致       → checkEventsRoundTrip
+ *   4. 活动图跟随 04:00 日界线                   → checkActivityDayBoundary
+ *   5. 卡片上设的提醒存得住、也删得掉             → checkCardReminder
+ *   6. 同步落点各自保存，WebDAV 凭据绑定来源      → checkSyncDestinations
+ *   7. 中转服务写入授权与手动、自动同步缓存       → checkHttpSyncCache
+ *   8. 手机提醒排程失败后可重试                   → checkNativeReminderRetry
+ *   9. 桌面设置页退出时释放更新订阅               → checkDesktopUpdateSubscription
+ *  10. 移出/放回默认/周期撤销/批量撤销的提醒生命周期 → checkReminderLifecycle
+ *  11. 今天不做只跳过当天，可撤销，移出日常才是永久 → checkSkipToday
+ *  12. 生病模式暂停动作与提醒，切回后恢复          → checkPausedRoutine
+ *  13. 展开的卡：点别处收起，盖印也收起            → checkCardCollapse
+ *  14. 计时器：形态对、读数在走、暂停与重置        → checkTimer
+ *  15. 分步计时：按步走、读数在走、暂停与重置      → checkStepTimer
+ *  16. 点导航就到该去的地方                       → checkNavigation
+ *  17. 导入备份后清单跟着换                       → checkImportRefreshesRoutine
+ *  18. 坏提醒条目不阻断首屏和旧卡提醒迁移          → checkStartupWithBadReminder
+ *  19. 首屏提醒准备完成后才自动同步                → checkStartupSyncWaitsForReminders
+ *  20. 首屏 503 后点击重试可恢复自动同步（含迁移中断）→ checkStartupSyncRecovery
+ *  21. 备份导入期间保存提醒不覆盖新列表            → checkReminderEditDuringImport
+ *  22. 导入和编辑期间收到 409 后保留提醒           → checkReminderImportDuringSyncConflict
  *
  * 每项检查都用自己的浏览器 context，互不污染（事件日志存在 IndexedDB 里）。
  */
@@ -2347,9 +2358,9 @@ export async function checkImportRefreshesRoutine({ browser, baseURL }) {
 
   const routineInDb = async () =>
     await page.evaluate(async () => {
-      // **不写版本号**：App 把库升到第 3 版之后，写死 2 会直接报
+      // **不写版本号**：旧库 `life-guide` 升到第 3 版时，写死 2 会直接报
       // "The requested version (2) is less than the existing version (3)"。
-      // 不带版本打开 = 打开当前那一版（App 已经建好库了）。
+      // 当前库是 `life-guide-v2`；不带版本打开 = 打开当前那一版（App 已经建好库了）。
       const req = indexedDB.open("life-guide-v2");
       const db = await new Promise((res, rej) => {
         req.onsuccess = () => res(req.result);

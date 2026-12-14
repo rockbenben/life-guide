@@ -1,7 +1,7 @@
 /**
  * 卡片文件读取与结构校验。
  *
- * 结构校验用 JSON Schema（ajv），类型由 schema 派生 —— 语言中立，
+ * 结构校验用 JSON Schema（ajv），TS 类型与 schema 手工对应 —— 语言中立，
  * blog 那边的 CI 不必装 TypeScript 也能用同一份 schema。
  */
 import fs from "node:fs";

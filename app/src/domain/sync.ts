@@ -69,7 +69,7 @@ export interface SyncEvent {
 /** 删除标记（墓碑）。 */
 export interface SyncTombstone {
   kind: "event" | "custom";
-  /** 事件的 ts（字符串形式）或习惯的 id */
+  /** 事件的 eventId 或习惯的 id */
   id: string;
   updatedAt: number;
 }

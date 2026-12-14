@@ -87,6 +87,7 @@ life-guide/
 │   │   ├── index.tsx         渲染入口（挂载 App）
 │   │   ├── main.tsx          App 组件、页签 / 文章历史状态、cards.json 与 manual.json 加载
 │   │   ├── domain/           纯函数，无 DOM、无存储，全部单测
+│   │   │   ├── array.ts      排序副本（兼容没有 Array.prototype.toSorted 的 WebView）
 │   │   │   ├── day.ts        04:00 日界线、时段判定（00–04 算前一天的晚间）
 │   │   │   ├── clock.ts      单调时钟：本机改动的时间戳只增不减，并吸收远端时刻
 │   │   │   ├── routine.ts    模式 → 做哪几步（filterByMode）；耗时 basis（quote / derived / unknown）
@@ -159,11 +160,12 @@ life-guide/
 ├── docs/                     使用指南 · 部署 · 发布说明/（每版一份，release 的正文来源）
 │                             · README 用的截图
 ├── scripts/                  acceptance/（浏览器级验收）· set-version · release-draft
-│                             · release-notes · release-assets · check-workflows
-│                             · check-desktop-metadata
+│                             · release-notes · release-notices · release-assets
+│                             · check-workflows · check-desktop-metadata
 │                             · decision-gate · desktop-smoke · screenshot 等
 │                             · test/（发版校验脚本的纯逻辑单测）
 ├── .desktop-policy.json      桌面端已登记的取舍（带 reason + revisitWhen）
+├── .github/scripts/          release-state / release-version（发版状态与版本注入）
 └── .github/workflows/        ci.yml（校验）/ deploy.yml（PWA 发布）/ release.yml（tag 发版）
 ```
 
@@ -183,7 +185,7 @@ R11、R13、R15、R16、R17 都已实现：R11 在 `app/test/ui/card.test.tsx`�
 | 语言 | TypeScript（全仓） | content 与 app 共用类型 |
 | 包管理 | npm workspaces | content / app / desktop / mobile 四个包，不需要更重的工具 |
 | Markdown 解析 | unified / remark + remark-gfm | 小节、图片的 AST 与位置。**必须带 gfm**：手册里有不少表格，不开的话表格会被当成普通段落，表格结构就丢了 |
-| Schema | JSON Schema（ajv）→ 生成 TS 类型 | 结构校验与类型同源 |
+| Schema | JSON Schema（ajv）校验；TS 类型与 schema 手工对应 | 结构校验与类型同源 |
 | UI | Preact + Vite | 交互只有列表 / 展开 / 勾选 |
 | 样式 | Tailwind CSS v4 + daisyUI 5（只用它的主题令牌机制）+ 自写组件层 | 组件与主题都是**构建期**产物（daisyUI 是纯 CSS 插件，不注 JS、不装 Provider）—— 产物里没有运行时，PWA / Electron / Capacitor 三处跑同一份 CSS。界面不再用 daisyUI 的组件类：形状语言是「一页手帖」（细横线分栏 + 用法用量表），而那套组件给的是「一叠带阴影的圆角卡 + 粉色提示块」。响应式靠断点，桌面与手机不是两套界面 |
 | PWA | vite-plugin-pwa（Workbox） | 浏览器形态：可装可离线 |
@@ -272,7 +274,7 @@ type DoneEvent = {
 3. **校验**：`content check`，本地与 CI 相同，CI 只读不写。
 4. **签字**：人工审过后 `content review <cardId>` → 写入签字 → 提交。
 5. **构建**：`content build` 只收签字有效的 reviewed 卡 → `cards.json`；同时把快照全文 → `manual.json` → App 构建与部署。
-6. **重新导入（可选，P4 之后）**：换快照后 R1 / R8 报错的卡就是原文改过的卡；它们的签字因内容需修改而自然失效，重新审阅。
+6. **重新导入（可选）**：换快照后 R1 / R8 报错的卡就是原文改过的卡；它们的签字因内容需修改而自然失效，重新审阅。
 
 ## 5. 版本与兼容
 
