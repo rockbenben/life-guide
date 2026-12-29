@@ -157,7 +157,7 @@ life-guide/
 │   └── README.md             部署与本地并发验收
 ├── brand/                    品牌资产：标记母版（SVG）· 社交预览 · 启动画面
 │   └── README.md             改设计改这里，重跑渲染命令出图
-├── docs/                     使用指南 · 部署 · 发布说明/（每版一份，release 的正文来源）
+├── docs/                     使用指南 · 部署 · 发布说明/（历史版本留档；新正文在 GitHub 草稿）
 │                             · README 用的截图
 ├── scripts/                  acceptance/（浏览器级验收）· set-version · release-draft
 │                             · release-notes · release-notices · release-assets

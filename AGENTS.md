@@ -65,7 +65,7 @@ life-guide/
 │   └── test/worker.test.ts   协议的单测
 ├── brand/                    品牌资产：标记母版（SVG）· 社交预览 · 启动画面
 │   └── README.md             改设计改这里，重跑渲染命令出图（别直接改 PNG）
-├── docs/                     使用指南 · 部署 · 发布说明/（每版一份，release 的正文来源）
+├── docs/                     使用指南 · 部署 · 发布说明/（历史版本留档；新正文在 GitHub 草稿）
 │                             · README 用的截图
 ├── .github/scripts/          release-state / release-version（发版状态与版本注入，release.yml 用）
 ├── scripts/                  acceptance/（浏览器级验收，Playwright 驱动本机 Chrome）
@@ -305,9 +305,9 @@ content/
 
 ### 4.5 发版 → tag 是唯一版本源；Windows 桌面端能自己更新
 
-推送 vX.Y.Z 后，validate 核对版本、内容、类型、lint、测试和版本库里的发布说明。prepare 创建发布草稿，构建 job 按 release ID 上传桌面三平台与 Android 产物。全部产物和更新清单通过校验并附上 SHA256SUMS 后公开，只有更高稳定版提升 Latest。
+推送 vX.Y.Z 后，validate 核对版本、内容、类型、lint 和测试。prepare 创建发布草稿，构建 job 按 release ID 上传桌面三平台与 Android 产物。全部产物和更新清单通过校验并附上 SHA256SUMS 后公开，只有更高稳定版提升 Latest。
 
-发布说明来自 `docs/发布说明/<tag>.md`，附加 `scripts/release-notices.mjs` 的固定告知。保留缺失或模板说明的检查和默认分支回退读取。`scripts/release-draft.mjs` 创建或复用草稿，构建 job 通过 `RELEASE_ID` 重试上传。公开版本的更正另发新 tag。
+发布说明用 release-notes skill 准备在同 tag 的 GitHub 草稿，包含实际平台、更新方式和 `scripts/release-notices.mjs` 的固定告知。prepare 保留已有非空正文；没有已撰写的草稿时由 GitHub 自动生成变更说明并补上下载和签名提示。不再要求提交每版 Markdown。`scripts/release-draft.mjs` 创建或复用草稿，构建 job 通过 `RELEASE_ID` 重试上传。公开版本的更正另发新 tag。
 
 本仓曾遇到 Actions artifact 配额阻断，继续直接上传 Release 资产。上传期间用户可以看到该版本，latest 保持上一完整版本；全部目标齐全后再切换。校验器使用资产 API 的服务端摘要与下载的更新清单检查平台覆盖，真实用户下载后的摘要与更新验签仍需验收。修改仅在本地验证，推送 tag 和公开实际版本按用户授权执行。
 
@@ -325,11 +325,10 @@ content/
   那个 environment 上的 Required reviewers 也一并删了 —— 留着它，流水线会**一直停在
   「Waiting for review」等人点放行**，而这正是作者不要的（发版说好了是自动的）。
   - **当初为什么有那道闸门**：它跟「人在草稿页上补发布说明」是同一件事 ——
-    说明写好、确认过，才放行。闸门拆了，说明改到版本库里
-    （`docs/发布说明/<tag>.md`），`validate` 先查它在不在，`prepare` 用它当正文。
+    说明写好、确认过，才放行。现保留自动发布，作者可在打 tag 前准备 GitHub 草稿正文；
+    CI 保留手写正文，缺失时自动生成，不再依赖每版 Markdown。
   - **「半成品不会被人下载到」靠什么保证**：靠机器 —— `validate` 跑全量测试，
     `publish` 校验 15 个产物与四份更新清单、`SHA256SUMS` 对得上才发。
-    「这一版说明写得对不对」本来就是人的判断，闸门只是把它挪到了发布之后。
   - **想再加回来**：Settings → Environments → release 配回 Required reviewers，
     再在 `release.yml` 的 publish job 上加回 `environment: release`（**两处都要**：
     光配审阅人但 job 不引用那个 environment，不会有任何效果）。
@@ -1818,16 +1817,16 @@ npm test                      # 全部单元测试
 **怎么发版**（桌面端安装包 + Android APK，tag 驱动，流水线自动跑）：
 
 ```bash
-node scripts/set-version.mjs 0.6.1     # 可选，生成发布说明模板并同步本地版本
-# 写 docs/发布说明/v0.6.1.md：这一版改了什么（模板里那行 <!-- 待写 --> 删掉）
+node scripts/set-version.mjs 0.6.1     # 可选，同步本地版本
+# 用 release-notes skill 准备 GitHub 草稿正文（v0.6.1），不提交单独说明文件
 git commit -am "chore(release): 0.6.1" && git push origin main
 git tag v0.6.1 && git push origin v0.6.1   # 这一推才触发流水线
 ```
 
 **流水线不会停下来等人放行**（2026-10-30 拆掉了 `release` environment 的 required
 reviewers）：tag 推上去 → 校验 → 打包 → 发布，一路走完。
-发布说明来自 `docs/发布说明/<tag>.md`，**要在打 tag 之前写好并提交** ——
-`validate` 会查它；缺了就停下来（不会发出一页占位符）。
+发布说明建议在打 tag 前用 release-notes skill 写入同 tag 的 GitHub 草稿。
+已有正文原样保留；缺少或仅有旧占位符时自动生成说明并附下载、签名提示。
 
 **已发布六版**：v0.1.1（2026-10-28，第一版公开分发）、v0.2.0（2026-10-29，多设备同步）、
 v0.3.0（2026-10-30，局域网 WebDAV、卡片合并、标记重画）、v0.4.0（2026-10-31，分步计时、默认清单扩到 40 张、卡名补齐）、

@@ -1,12 +1,12 @@
 /**
  * Create a draft release and upload assets without Actions artifact staging.
  * The historical filename is retained for workflow/script compatibility.
- * Prepare owns the body. Build jobs use RELEASE_ID and preserve it on retries.
+ * Prepare preserves a hand-written draft body. Build jobs use RELEASE_ID and preserve it on retries.
  * The release becomes latest after all platform checks succeed.
  */
 import fs from "node:fs";
 import path from "node:path";
-import { releaseBodyFor } from "./release-notes.mjs";
+import { fallbackReleaseBody, hasWrittenNotes } from "./release-notes.mjs";
 
 const {REPO: repo, TAG: tag, GH_TOKEN: token, RELEASE_ID: releaseId} = process.env;
 const directory = path.resolve(process.argv[2] ?? "dist");
@@ -33,13 +33,24 @@ if (releaseId) {
     release = releases.find(item => item.tag_name === tag);
     if (release || releases.length < 100) break;
   }
-  if (release && !release.draft) throw new Error(`${tag} 已经发布；请为新发布使用新版本`);
-  const body = {tag_name: tag, name: `生活指南 ${tag}`, body: releaseBodyFor(tag), draft: true};
-  release = release
-    ? await api(`/releases/${release.id}`, {method: "PATCH", body: JSON.stringify(body)})
-    : await api("/releases", {method: "POST", body: JSON.stringify(body)});
+  if (release && (!release.draft || release.prerelease)) {
+    throw new Error(`${tag} 必须是尚未公开的稳定版草稿；请为新发布使用新版本`);
+  }
+  // Hand-written notes are prepared directly in GitHub (using the release-notes skill).
+  // Never replace a non-empty draft body when preparing or retrying a release.
+  if (!release || !hasWrittenNotes(release.body)) {
+    const generated = await api("/releases/generate-notes", {
+      method: "POST", body: JSON.stringify({tag_name: tag}),
+    });
+    const body = fallbackReleaseBody(generated.body);
+    release = release
+      ? await api(`/releases/${release.id}`, {method: "PATCH", body: JSON.stringify({body})})
+      : await api("/releases", {method: "POST", body: JSON.stringify({
+        tag_name: tag, name: `生活指南 ${tag}`, body, draft: true, prerelease: false,
+      })});
+  }
 }
-if (!release?.id || release.tag_name !== tag || !release.draft) {
+if (!release?.id || release.tag_name !== tag || !release.draft || release.prerelease) {
   throw new Error("上传目标必须是当前 tag 的发布草稿");
 }
 if (!fs.existsSync(directory)) throw new Error(`找不到目录 ${directory}`);

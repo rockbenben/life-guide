@@ -72,19 +72,6 @@ jobs:
       - run: npm test
       - run: npm run test:desktop
 
-      # 发布说明必须在这一版的提交里。
-      #
-      # **为什么在 validate 里查**（而不是等 prepare 用它时才发现）：
-      # 少了说明就停下来，别把 1.6 GB 的产物打出来才发现正文是空的。
-      #
-      # **漏了说明怎么办**：`scripts/release-notes.mjs` 会先看工作区
-      # （这里就是被打 tag 的那个提交），再看默认分支 —— tag 推上去之后才发现
-      # 漏写时，把说明提交到默认分支、重跑这个 job 就行，不必动 tag
-      #（产物是按那个提交打的）。
-      - name: 这一版的发布说明要在
-        shell: bash
-        run: node scripts/release-notes.mjs --check
-
   prepare:
     name: 创建发布草稿
     needs: validate
@@ -102,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
         run: node .github/scripts/release-state.mjs guard
-      - name: 创建发布草稿（正文来自版本库）
+      - name: 创建或复用发布草稿（保留手写正文，缺失时自动生成）
         id: release
         shell: bash
         run: |
