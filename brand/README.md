@@ -8,28 +8,25 @@
 
 ## 设计
 
-**标记 = 一具身体 + 胸口盖着的印。**
+**标记 = 人 + 一本打开的生活手册 + 今日盖印。**
 
-- **人**：这个 App 讲的是身体上的日常动作（洗脸、刷牙、拉伸、补铁……），主体是人。
-- **印**：胸口那颗朱红方块，是 App 里每天盖的那一颗（今天做了没有就盖一颗）——
-  身体是内容，印是这个 App 的仪式。
-- 配色取自 `app/src/style.css`：朱 `#a82a24`、纸 `#fbf6ec`。
-- 纯几何、不含文字：图标在任何尺寸、任何平台上都一样（不依赖系统字体）。
-
-**2026-10-29 改版**：老标记是「一张卡 + 一颗印」—— 讲卡片，不讲身体。
-作者定了「这主要是身体相关 tips」，于是主体换成身体；三个方向的对照留在
-`marks.html`（A 印在身上 / B 脉搏 / C 卡里的人），**A 已定稿**。
-要换回 B 或 C：改 `mark.svg` 与 `mark-small.svg`，再重跑下面的命令。
-
-**托盘图标**（`desktop/build/tray.png`）单独用小尺寸简版 —— Windows 托盘只有
-16–24px，完整标记在那个尺寸会糊。**2026-10-29 改版时漏了它**
-（桌面端图标换了、托盘还挂着老的「一张卡」），是作者装完发现托盘没变才发现的
-⇒ 下面「重新生成」里那一行别再删。
+- 圆形代表人，纸页既是打开的手册，也是人的身体。把原先「身体上的日常动作」
+  与「将《生活手册》变成可以照着做的卡片」两个产品特征融合成一个标记，
+  不再像账号头像或运动软件。
+- 右页的朱红方印对应每天的盖印，强调从阅读到行动。
+- 配色沿用 `app/src/style.css`：朱 `#a82a24`、纸 `#fbf6ec`。无文字、细描边或渐变，
+  浅深背景下都易辨认。
+- **2026-12-29 改版**：以 256、48、32、24、16px 实际对照了旧半身、舒展、平臂、
+  人与手册合体、人物手册五个方向；最终选择人与手册合体。16–32px 专用版放大头与印，
+  增宽书脊缝，略减小圆角。`marks.html` 与 `candidate-*.svg` 保留 2026-10-29 的历史方案，
+  不参与构建。
+- 托盘使用 `mark-small.svg`。社交图、启动图引用同一个母版 `mark.svg`，
+  不再靠 CSS 重画标记，避免升级时漏同步。
 
 | 文件 | 是什么 |
 | --- | --- |
 | `mark.svg` | 标记母版（带圆角的方块） |
-| `mark-small.svg` | 小尺寸简版：完整标记在 16px 上会糊成一团，缩略图要另画 —— 这里只留最认得出的两笔：人 + 胸口那颗印 |
+| `mark-small.svg` | 小尺寸专用图形：加大头与方印，减少圆角细节 |
 | `icon-only.svg` | 启动图标（不透明、整块）：手机桌面的圆角由系统切，画了会被再切一次 |
 | `icon-foreground.svg` / `icon-background.svg` | Android 自适应图标的前景/背景层（前景要缩进安全区） |
 | `og.html` | 社交预览（1200×630） |
@@ -53,12 +50,14 @@ node $SKILL/icons.mjs brand/mark.svg app/public/icons --only pwa
 node $SKILL/render.mjs brand/og.html app/public/og.png --palette --colors 256
 
 # 桌面端图标：icon.ico / icon.icns / icon.png（electron-builder 直接认 build/）
-node $SKILL/icons.mjs brand/mark.svg desktop/build --preset electron
+node $SKILL/icons.mjs brand/mark.svg desktop/build --preset electron \
+  --ico-frame 16=brand/mark-small.svg --ico-frame 20=brand/mark-small.svg \
+  --ico-frame 24=brand/mark-small.svg --ico-frame 32=brand/mark-small.svg \
+  --ico-frame 40=brand/mark.svg --ico-frame 48=brand/mark.svg --ico-frame 64=brand/mark.svg \
+  --ico-frame 128=brand/mark.svg --ico-frame 256=brand/mark.svg
 
 # 托盘图标：desktop/build/tray.png（256×256，Windows 托盘自己缩到 16–24px）
 # 用**小尺寸简版** mark-small.svg：完整标记在那个尺寸会糊成一团
-# （2026-10-30 在 32px 下并排比过：小版本胸口那颗印是清楚的方块，
-#   完整版本的那圈纸色描边糊掉了，人也散成两截）
 node $SKILL/render.mjs brand/mark-small.svg desktop/build/tray.png --width 256 --transparent
 
 # 手机端：Capacitor 的资源生成器（读 mobile/assets/）
@@ -66,6 +65,9 @@ node $SKILL/render.mjs brand/icon-only.svg mobile/assets/icon-only.png --width 1
 node $SKILL/render.mjs brand/icon-foreground.svg mobile/assets/icon-foreground.png --width 1024 --transparent
 node $SKILL/render.mjs brand/icon-background.svg mobile/assets/icon-background.png --width 1024
 node $SKILL/render.mjs brand/splash.html mobile/assets/splash.png --width 2732
+node $SKILL/render.mjs brand/splash.html mobile/assets/splash-dark.png --width 2732 --scheme dark
+# 只保留精细模式的 4 层资源与深色启动图；logo.png 会触发简易模式，覆盖自适应前景，
+# icon-source.png 不为当前打包工具使用。两者不再保留。
 cd mobile && npx capacitor-assets generate --android --ios
 ```
 
