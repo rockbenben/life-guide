@@ -25,7 +25,7 @@ import { navigationDecision, isTrustedSender } from "./lib/navigation.mjs";
 import { setupTray } from "./lib/tray.mjs";
 import { buildMenu } from "./lib/menu.mjs";
 import { createStore } from "./lib/store.mjs";
-import { createWindowStateKeeper, restoreWindowBounds } from "./lib/window-state.mjs";
+import { createWindowStateKeeper, MINIMUM_BOUNDS, restoreWindowBounds, revealWindow, createWindowCloseHandler } from "./lib/window-state.mjs";
 import { linuxLoginItem } from "./lib/linux-login-item.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -71,12 +71,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    const win = BrowserWindow.getAllWindows()[0];
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      if (!win.isVisible()) win.show();
-      win.focus();
-    }
+    requestWindowActivation();
   });
 }
 
@@ -86,16 +81,26 @@ const windowState = createWindowStateKeeper(store);
 
 /** @type {import("electron").BrowserWindow|null} */
 let win = null;
+let activationPending = false;
+let windowReady = false;
+
+function requestWindowActivation() {
+  if (!windowReady || !revealWindow(win)) activationPending = true;
+}
 /** 托盘：必须留着一个变量持有它，被 GC 掉图标就消失 */
 let tray = null;
+const handleClose = createWindowCloseHandler(app, { isDev, hasTray: () => Boolean(tray) });
 
 function createWindow() {
-  const workAreas = screen.getAllDisplays().map(({ workArea }) => workArea);
+  const primary = screen.getPrimaryDisplay();
+  const workAreas = [primary.workArea, ...screen.getAllDisplays()
+    .filter(({ id }) => id !== primary.id)
+    .map(({ workArea }) => workArea)];
   const bounds = restoreWindowBounds(windowState.saved, workAreas);
   const w = new BrowserWindow({
     ...bounds,
-    minWidth: 480,
-    minHeight: 520,
+    minWidth: MINIMUM_BOUNDS.width,
+    minHeight: MINIMUM_BOUNDS.height,
     backgroundColor: PAPER,
     title: "生活指南",
     show: false,
@@ -108,9 +113,20 @@ function createWindow() {
     },
   });
   win = w;
+  windowReady = false;
+  w.on("closed", () => {
+    if (win === w) {
+      win = null;
+      windowReady = false;
+    }
+  });
 
   w.once("ready-to-show", () => {
-    if (!startHidden || !tray) w.show();
+    windowReady = true;
+    if (activationPending) {
+      activationPending = false;
+      revealWindow(w);
+    } else if (!startHidden || !tray) w.show();
   });
   windowState.track(w);
 
@@ -132,12 +148,7 @@ function createWindow() {
   w.webContents.on("will-redirect", guardNavigation);
 
   // 关窗口 = 藏到托盘 —— 除非真的要退出、托盘没起来、或在开发
-  w.on("close", (e) => {
-    if (!isDev && !app.isQuitting && tray) {
-      e.preventDefault();
-      w.hide();
-    }
-  });
+  w.on("close", (e) => handleClose(w, e));
 
   if (devServer) {
     void w.loadURL(devServer);
@@ -233,6 +244,22 @@ app.whenReady().then(() => {
   createWindow();
 
   // 托盘起不来就别装样子：起不来就退（免得有个关不掉的僵尸进程）
+  // 全局快捷呼出 / 隐藏窗口：Alt+Shift+L
+  let shortcutAvailable = false;
+  try {
+    shortcutAvailable = globalShortcut.register("Alt+Shift+L", () => {
+      const w = BrowserWindow.getAllWindows()[0];
+      if (!w) return;
+      if (w.isVisible() && w.isFocused() && tray) {
+        w.hide();
+      } else {
+        requestWindowActivation();
+      }
+    });
+  } catch {
+    // 注册失败时托盘不宣传该快捷键
+  }
+
   const trayIcon = iconPath("tray.png") ?? iconPath();
   if (trayIcon) {
     try {
@@ -240,6 +267,7 @@ app.whenReady().then(() => {
         app,
         getWindow: () => win,
         iconPath: trayIcon,
+        shortcutAvailable,
         onAction: (action) => {
           const w = BrowserWindow.getAllWindows()[0];
           if (w && !w.isDestroyed()) {
@@ -287,25 +315,9 @@ app.whenReady().then(() => {
     tray?.updateSummary?.(summary);
   });
 
-  // 全局快捷呼出 / 隐藏窗口：Alt+Shift+L
-  try {
-    globalShortcut.register("Alt+Shift+L", () => {
-      const w = BrowserWindow.getAllWindows()[0];
-      if (!w) return;
-      if (w.isVisible() && w.isFocused() && tray) {
-        w.hide();
-      } else {
-        if (w.isMinimized()) w.restore();
-        w.show();
-        w.focus();
-      }
-    });
-  } catch {
-    // 快捷键被其他程序占用时静默忽略
-  }
-
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    requestWindowActivation();
+    if (!win || win.isDestroyed()) createWindow();
   });
 });
 

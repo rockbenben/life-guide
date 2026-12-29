@@ -151,11 +151,15 @@ export function installUpdateBridge({ onStatus, isTrusted = () => false }) {
 
   ipcMain.handle("life-guide:update-install", async (event) => {
     requireTrusted(event);
-    if (!support.ok) return status;
+    if (!support.ok || status.state !== "ready") return status;
     push({ type: "updating" });
     // isSilent=false：让安装器按正常样子跑（用户看得见它在做什么）
     // isForceRunAfter=true：装完自动把应用再打开
-    autoUpdater.quitAndInstall(false, true);
+    try {
+      autoUpdater.quitAndInstall(false, true);
+    } catch (err) {
+      push({ type: "error", message: friendlyUpdateError(err) });
+    }
     return status;
   });
 

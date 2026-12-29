@@ -141,3 +141,13 @@ test("原始报错里的响应头与 Cookie 不能漏到界面上", () => {
   assert.ok(!/header/i.test(text), "漏了响应头");
   assert.ok(!/https?:/.test(text), "漏了 URL");
 });
+
+test("install request enters updating state, rejects a second request, and allows retry after explicit error", () => {
+  const ready = { state: "ready", version: "0.1.2", progress: 100 };
+  const updating = reduceUpdate(ready, { type: "updating" });
+  assert.deepEqual(updating, { state: "updating", version: "0.1.2" });
+  assert.equal(reduceUpdate(updating, { type: "updating" }), updating);
+  assert.equal(reduceUpdate({ state: "idle" }, { type: "updating" }).state, "idle");
+  const failure = reduceUpdate(updating, { type: "error", message: "cannot install" });
+  assert.equal(failure.state, "error");
+});

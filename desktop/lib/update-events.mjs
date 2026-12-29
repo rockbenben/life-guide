@@ -147,6 +147,8 @@ export function reduceUpdate(prev, event) {
         version: event.version ?? prev.version,
         progress: 100,
       };
+    case "updating":
+      return prev.state === "ready" ? { state: "updating", version: prev.version } : prev;
     case "error":
       return {
         state: "error",

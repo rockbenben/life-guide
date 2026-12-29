@@ -13,6 +13,7 @@
  * 能用 node --test 直接跑）；这里只管 Electron 那边的事。
  */
 import { BrowserWindow, Notification, ipcMain } from "electron";
+import { revealWindow } from "./window-state.mjs";
 
 import { advance, delayUntil, nextSpec, normalizeSpecs } from "./reminder-timing.mjs";
 
@@ -37,12 +38,7 @@ export function installReminderBridge({ onDue, onClick, isTrusted = () => false 
     shown.add(n);
     // 点通知就把窗口叫到前面，并带到对应时段或卡片
     n.on("click", () => {
-      const win = BrowserWindow.getAllWindows()[0];
-      if (win) {
-        if (win.isMinimized()) win.restore();
-        win.show();
-        win.focus();
-      }
+      revealWindow(BrowserWindow.getAllWindows()[0]);
       if (target) onClick?.(target);
     });
     n.on("close", () => shown.delete(n));

@@ -7,26 +7,22 @@
  * 坑：Tray 必须留着一个变量持有它 —— 被 GC 掉的 Tray 图标会消失（Electron 老坑）。
  */
 import { Menu, Tray, nativeImage } from "electron";
+import { revealWindow, windowTrayTooltip } from "./window-state.mjs";
 
 /**
  * @param {{
  *   app: any,
  *   getWindow: () => any,
  *   iconPath: string,
+ *   shortcutAvailable?: boolean,
  *   onAction?: (action: { type: "slot" | "tab" | "sync", value?: string }) => void,
  * }} deps
  */
-export function setupTray({ app, getWindow, iconPath, onAction }) {
+export function setupTray({ app, getWindow, iconPath, shortcutAvailable = false, onAction }) {
   const tray = new Tray(nativeImage.createFromPath(iconPath));
   let summaryLabel = "生活指南";
 
-  const show = () => {
-    const win = getWindow();
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-  };
+  const show = () => revealWindow(getWindow());
 
   const trigger = (action, bringToFront = true) => {
     if (bringToFront) show();
@@ -34,7 +30,7 @@ export function setupTray({ app, getWindow, iconPath, onAction }) {
   };
 
   const rebuildMenu = () => {
-    tray.setToolTip(`${summaryLabel}（Alt+Shift+L 呼出）`);
+    tray.setToolTip(windowTrayTooltip(summaryLabel, shortcutAvailable));
     tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: summaryLabel, enabled: false },
