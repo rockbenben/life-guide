@@ -19,6 +19,7 @@ import { lazy, Suspense } from "preact/compat";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { CardView } from "./Card.tsx";
+import { UiIcon } from "./UiIcon.tsx";
 import { TodaySidebar, type HabitFormState } from "./TodaySidebar.tsx";
 import { TodayLog, LOG_CHUNK } from "./TodayLog.tsx";
 import { DiscoverPanel } from "./DiscoverPanel.tsx";
@@ -473,7 +474,7 @@ export function Today({
     setFlash(
       keepReminder
         ? `已把「${cardNameOf(card)}」移出日常；它的提醒还留着，可在设置里删。`
-        : `已把「${cardNameOf(card)}」移出日常 —— 以后不再出现，盖过的印还在。`,
+        : `已把「${cardNameOf(card)}」移出日常 —— 以后不再出现，完成记录还在。`,
     );
   }
 
@@ -592,7 +593,7 @@ export function Today({
         onEditHabit={(n, t, s) => void editHabit(n, t, s)}
         mineCount={mine.length}
         logOpen={logOpen}
-        logShown={Math.min(mine.length, LOG_CHUNK)}
+        logShown={visibleMine.length > LOG_CHUNK ? LOG_CHUNK : undefined}
         doneToday={doneToday}
         activeDays={activeDays}
         dots={dots}
@@ -603,19 +604,17 @@ export function Today({
         <header class="lg-list-head">
           <h2>{sorting ? "整理日常" : SLOT_LABELS[slot] + "清单"}</h2>
           {!sorting && !loading && routine.ready && mine.length > 0 ? (
-            <div class="lg-list-head-right">
-              <span>按今天的精力挑一件，点卡名看做法</span>
-              <button
-                type="button"
-                class="lg-filter-btn"
-                aria-pressed={onlyUndone}
-                onClick={() => setOnlyUndone((v) => !v)}
-              >
-                {onlyUndone
-                  ? `显示全部（${mine.length}）`
-                  : `只看未完成（剩 ${undoneMine.length}）`}
-              </button>
-            </div>
+            <button
+              type="button"
+              class="lg-filter-btn"
+              aria-pressed={onlyUndone}
+              aria-label={onlyUndone ? `显示全部（${mine.length}）` : `只看未完成（剩 ${undoneMine.length}）`}
+              onClick={() => setOnlyUndone((v) => !v)}
+            >
+              <UiIcon name="filter" />
+              {onlyUndone ? "显示全部" : "只看未完成"}
+              <b class="tabular">{onlyUndone ? mine.length : undoneMine.length}</b>
+            </button>
           ) : null}
         </header>
         {/* 手机端首次权限一步引导：不抢屏，用户点按钮才触发系统授权 */}
@@ -677,7 +676,7 @@ export function Today({
             先问一次（可跳过），否则 70+ 用户会在不知情时拿到成人动作。 */}
         {!loading && routine.ready && ageKnown === false ? (
           <details class="lg-firstrun lg-ageask">
-            <summary class="lg-fold-sum">选择年龄段（当前按成年人显示）</summary>
+            <summary class="lg-fold-sum"><UiIcon name="person" />选择年龄段（当前按成年人显示）</summary>
             <p>
               <b class="lg-nb">先选年龄段。</b>
               手册里有几个动作会按年龄换一套。选一个；以后可在
@@ -703,10 +702,10 @@ export function Today({
             放在主栏而不是侧栏 —— 侧栏只有 232px 宽，两段话会被压成八行。 */}
         {routine.firstRun ? (
           <details class="lg-firstrun">
-            <summary class="lg-fold-sum">第一次用？看怎么盖印、改日常</summary>
+            <summary class="lg-fold-sum"><UiIcon name="help" />怎么标记完成、调整日常？</summary>
             <p>
               这几张是按手册里<span class="lg-nb">「每天固定做的几件事」</span>替你放的。
-              做完点右边的方格<span class="lg-nb">盖个印</span>；不想做的，展开卡片点
+              点卡名看做法，做完点右边的方框，再点一次可撤销。不想做的，展开卡片点
               <span class="lg-nb">「今天不做」</span>只跳过今天，点
               <span class="lg-nb">「移出日常」</span>以后都不出现。
             </p>
@@ -764,7 +763,7 @@ export function Today({
                   : "放回默认"}
               </button>
             </div>
-            <p class="lg-pool">断几天不清零 —— 盖过的印还在。</p>
+            <p class="lg-pool">断几天不清零 —— 完成记录还在。</p>
           </div>
         ) : sorting ? (
           <Suspense fallback={<p class="lg-do">加载中…</p>}>
@@ -805,7 +804,7 @@ export function Today({
         ) : onlyUndone && visibleMine.length === 0 ? (
           <div class="lg-empty">
             <h2>{SLOT_LABELS[slot]}这一段{skippedCount ? "没有待做动作了" : "都做完了"}</h2>
-            {skippedCount ? <p>当前模式下有 {skippedCount} 个动作暂停。</p> : <p>共 {mine.length} 件已全部盖印。</p>}
+            {skippedCount ? <p>当前模式下有 {skippedCount} 个动作暂停。</p> : <p>共 {mine.length} 件已全部完成。</p>}
             <div class="lg-btn-row" style="margin-top:12px">
               <button
                 type="button"
@@ -828,7 +827,6 @@ export function Today({
             expanded={expanded}
             onExpand={setExpanded}
             onToggle={(c) => void toggle(c)}
-            dayOfMonth={Number(today.slice(8))}
             reminders={reminders}
             onRemindersChange={onRemindersChange}
             onOpenArticle={onOpenArticle}

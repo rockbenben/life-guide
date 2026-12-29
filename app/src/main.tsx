@@ -335,7 +335,15 @@ export function App() {
     });
   }, [goTab, syncStatus.triggerSync]);
 
-  // 快捷搜索：Ctrl+K / Cmd+K 或不在输入框时按 `/` → 直达手册搜索
+  const openSearch = useCallback(() => {
+    setManualPath(null);
+    setManualAnchor(null);
+    setManualHistory([]);
+    ensureManual();
+    goTab("manual");
+    setManualSearchTick((n) => n + 1);
+  }, [ensureManual, goTab]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -349,16 +357,11 @@ export function App() {
       const isSlash = !e.ctrlKey && !e.metaKey && !e.altKey && e.key === "/" && !inEditable;
       if (!isCmdK && !isSlash) return;
       e.preventDefault();
-      setManualPath(null);
-      setManualAnchor(null);
-      setManualHistory([]);
-      ensureManual();
-      goTab("manual");
-      setManualSearchTick((n) => n + 1);
+      openSearch();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [ensureManual, goTab]);
+  }, [openSearch]);
 
   // Android 硬件返回键：按层级退回（展开卡/整理 → 文章 → 手册/设置 → 今天 → 退出）
   useEffect(() => {
@@ -393,6 +396,7 @@ export function App() {
   // 那样会看不到日期、时段和第一张卡，像是「今天」从中间开始的。
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (tab !== "manual") setManualSearchTick(0);
   }, [tab]);
 
   useEffect(() => {
@@ -466,6 +470,11 @@ export function App() {
               <UiIcon name={t.id} />{t.label}
             </button>
           ))}
+          {tab !== "manual" || manualPath ? (
+            <button class="lg-quick-search" onClick={openSearch} aria-keyshortcuts="Control+k Meta+k /">
+              <UiIcon name="search" />搜索手册<kbd aria-hidden="true">/</kbd>
+            </button>
+          ) : null}
           {syncStatus.enabled ? (
             <button
               type="button"

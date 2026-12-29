@@ -13,7 +13,7 @@
  *  10. 移出/放回默认/周期撤销/批量撤销的提醒生命周期 → checkReminderLifecycle
  *  11. 今天不做只跳过当天，可撤销，移出日常才是永久 → checkSkipToday
  *  12. 生病模式暂停动作与提醒，切回后恢复          → checkPausedRoutine
- *  13. 展开的卡：点别处收起，盖印也收起            → checkCardCollapse
+ *  13. 展开的卡：点别处收起，标记完成也收起            → checkCardCollapse
  *  14. 计时器：形态对、读数在走、暂停与重置        → checkTimer
  *  15. 分步计时：按步走、读数在走、暂停与重置      → checkStepTimer
  *  16. 点导航就到该去的地方                       → checkNavigation
@@ -317,15 +317,15 @@ export async function checkEventsRoundTrip({ browser, baseURL }) {
     await seedToday(page);
 
     // 勾 2～3 张卡
-    const available = await page.getByRole("button", { name: /盖上今天这一格|标记完成/ }).count();
+    const available = await page.getByRole("button", { name: /标记完成/ }).count();
     if (available < 2) {
       throw new Error(`今天只看到 ${available} 张可勾选的卡，不足以做往返验证`);
     }
     const n = Math.min(3, available);
     for (let i = 0; i < n; i++) {
-      await page.getByRole("button", { name: /盖上今天这一格|标记完成/ }).first().click();
+      await page.getByRole("button", { name: /标记完成/ }).first().click();
       await page
-        .getByRole("button", { name: /取消今天这一格|取消完成/ })
+        .getByRole("button", { name: /取消完成/ })
         .nth(i)
         .waitFor({ timeout: 10000 });
     }
@@ -452,7 +452,7 @@ export async function checkActivityDayBoundary({ browser, baseURL }) {
     await waitForCards(page);
     await seedToday(page);
     await page.locator('.lg-day-date[datetime="2026-11-18"]').waitFor();
-    await page.getByRole("button", { name: /盖上今天这一格|标记完成/ }).first().click();
+    await page.getByRole("button", { name: /标记完成/ }).first().click();
     const dots = page.locator(".lg-overview .lg-dot");
     await dots.last().waitFor();
     const tail = () => dots.evaluateAll((nodes) =>
@@ -1145,7 +1145,7 @@ export async function checkReminderLifecycle({ browser, baseURL }) {
         .locator("article.lg-card")
         .filter({ hasText: weekly.name ?? weekly.id })
         .first();
-      await weekCard.getByRole("button", { name: "盖上今天这一格" }).click();
+      await weekCard.getByRole("button", { name: "标记完成" }).click();
       await page.waitForTimeout(200);
       const restamped = await readEvents(page);
       if (!restamped.some((e) => e.periodDone === true)) {
@@ -1422,6 +1422,79 @@ export async function checkNavigation({ browser, baseURL }) {
     await page.goto(baseURL + "/", { waitUntil: "load" });
     await waitForCards(page);
 
+    await page.getByRole("button", { name: "搜索手册", exact: true }).click();
+    const search = page.getByRole("searchbox", { name: "搜索手册" });
+    await page.waitForFunction(() => document.activeElement?.matches('input[type="search"]'));
+    await page.keyboard.insertText("晨光");
+    await page.getByRole("button", { name: /2500 Lux/ }).first().waitFor();
+    if (await search.inputValue() !== "晨光") throw new Error("快捷搜索没有接收键盘输入");
+    await page.getByRole("button", { name: "清空搜索", exact: true }).click();
+    if (await search.inputValue()) throw new Error("清空搜索后仍有关键词");
+    details.push("从今天页直接搜索手册，输入和清空关键词。");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoTab(page, "今天");
+    await waitForCards(page);
+    await page.getByRole("group", { name: "时段", exact: true }).getByRole("button", { name: /早晨/ }).click();
+    await page.getByRole("heading", { name: "早晨清单" }).waitFor();
+    const fifthTitle = page.locator(".lg-log .lg-name").nth(4);
+    const nav = page.getByRole("navigation", { name: "主导航" });
+    const titleBox = await fifthTitle.boundingBox();
+    const navBox = await nav.boundingBox();
+    if (!titleBox || !navBox || titleBox.y + titleBox.height > navBox.y) {
+      throw new Error("手机首屏看不到早晨清单的前五个动作名");
+    }
+    details.push("手机首屏在底部导航上方显示至少五个动作名。");
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) {
+      throw new Error("窄屏今天页横向溢出");
+    }
+    const firstCard = page.getByRole("article").first();
+    const summary = firstCard.locator(".lg-name-btn");
+    await summary.click();
+    await firstCard.getByRole("heading", { name: /怎么做/ }).waitFor();
+    const firstStep = firstCard.locator(".lg-steps li").first();
+    const stepBox = await firstStep.boundingBox();
+    const bottomNav = await nav.boundingBox();
+    if (!stepBox || !bottomNav || stepBox.y < 0 || stepBox.y + stepBox.height > bottomNav.y) {
+      throw new Error("展开晨光卡后，第一步没有完整进入窄屏视野");
+    }
+    const notes = firstCard.locator(".lg-guide-notes");
+    const dose = notes.locator(".lg-dose-item").first();
+    if (await dose.isVisible()) throw new Error("完整剂量表默认占用了步骤的空间");
+    await notes.getByText("用量与说明", { exact: true }).click();
+    await dose.waitFor();
+    const original = notes.locator(".lg-source-steps li").first();
+    if (await original.isVisible()) throw new Error("步骤原文默认应当收起");
+    await notes.getByText("查看步骤原文", { exact: true }).click();
+    await original.waitFor();
+    await notes.locator(":scope > summary").click();
+    await dose.waitFor({ state: "hidden" });
+    await summary.click();
+    const stamp = firstCard.getByRole("button", { name: "标记完成" });
+    await stamp.waitFor();
+    const box = await stamp.boundingBox();
+    if (!box || box.y < 0 || box.y + box.height > 640 || box.width < 44 || box.height < 44) {
+      throw new Error("窄屏首个完成按钮不可见或触控区域过小");
+    }
+    if ((await stamp.innerText()).trim()) throw new Error("未完成按钮应显示空框");
+    await stamp.click();
+    const undo = firstCard.getByRole("button", { name: /取消完成/ });
+    await undo.locator("svg").waitFor();
+    if ((await undo.innerText()).trim()) throw new Error("已完成的方框内只应显示对勾");
+    await undo.click();
+    await stamp.waitFor();
+    const wash = page.locator('article[data-card-unit="face-wash"]').first();
+    await wash.locator(".lg-name-btn").click();
+    const actions = await wash.locator(".lg-steps li").allTextContents();
+    const order = ["洗净双手", "起泡", "额头", "冲洗", "吸干", "保湿"];
+    if (actions.length !== order.length || order.some((part, i) => !actions[i].includes(part))) {
+      throw new Error("洗脸步骤没有按准备、清洗、保湿的顺序完整显示");
+    }
+    await wash.locator(".lg-name-btn").click();
+    details.push("320 像素宽度下可查看操作短句、原步骤和剂量，标记完成并撤销，洗脸先准备再清洗和保湿。");
+
     await gotoTab(page, "手册");
     await page.locator(".lg-art").first().waitFor({ timeout: 10000 });
     let w = await where();
@@ -1473,7 +1546,7 @@ export async function checkNavigation({ browser, baseURL }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 9. 展开的卡：点别处就收起，盖印也收起                                */
+/* 9. 展开的卡：点别处就收起，标记完成也收起                                */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -1512,9 +1585,10 @@ export async function checkCardCollapse({ browser, baseURL }) {
     }
 
     // 2. 点卡里面的别处 → 不该收起
-    const dose = card.locator(".lg-kv").first();
+    const dose = card.locator(".lg-dose-item").first();
     if ((await dose.count()) > 0) {
-      await dose.click({ position: { x: 4, y: 4 } });
+      await card.locator(".lg-guide-notes > summary").click();
+      await dose.click();
       await page.waitForTimeout(250);
       if (!(await isOpen(card))) {
         failures.push("点了卡里的剂量表，卡被收起来了 —— 卡内的操作不该收起自己");
@@ -1538,14 +1612,14 @@ export async function checkCardCollapse({ browser, baseURL }) {
     if (!(await isOpen(card))) {
       failures.push("第二次点卡名，没展开（第一条就断了，后面的没法验）");
     } else {
-      const seal = card.getByRole("button", { name: /盖上今天这一格|取消今天这一格/ }).first();
+      const seal = card.getByRole("button", { name: /标记完成|取消完成/ }).first();
       if ((await seal.count()) === 0) {
         failures.push("卡上没有那颗印 —— 没法验「盖章也收起」");
       } else {
         await seal.click();
         await page.waitForTimeout(350);
         const stamped = await card
-          .getByRole("button", { name: /盖上今天这一格|取消今天这一格/ })
+          .getByRole("button", { name: /标记完成|取消完成/ })
           .count();
         if (stamped === 0) {
           failures.push("点了印，那颗印不见了（印没了 = 这条卡是只读的）");
@@ -1563,7 +1637,7 @@ export async function checkCardCollapse({ browser, baseURL }) {
     await context.close();
   }
 
-  return { id: "card-collapse", title: "展开的卡：点别处收起，盖印也收起", details, failures };
+  return { id: "card-collapse", title: "展开的卡：点别处收起，标记完成也收起", details, failures };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1783,6 +1857,10 @@ export async function checkStepTimer({ browser, baseURL }) {
         await card.getByRole("button", { name: "开始计时" }).first().click();
         await page.waitForTimeout(2200);
         const running = await readStep(card);
+        const activeText = await card.locator('.lg-steps [aria-current="step"] .lg-step-select > span').first().innerText();
+        if (await timer.locator(".lg-steptimer-what").innerText() !== activeText) {
+          failures.push("开始分步计时后，计时器未显示当前步骤");
+        }
         if (running === before) {
           failures.push(`点了开始，两秒后读数还是 ${running} —— 没有在倒数`);
         } else {

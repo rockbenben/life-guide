@@ -28,7 +28,6 @@ function view(cards: Card[]): string {
       expanded={null}
       onExpand={() => {}}
       onToggle={() => {}}
-      dayOfMonth={31}
       onEditHabit={() => {}}
       onRemoveHabit={() => {}}
       onSkipToday={() => {}}

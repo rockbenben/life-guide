@@ -14,6 +14,7 @@ import {
   displayNames,
   doLine,
   doseLines,
+  doseSummary,
   doseValueText,
   durationLabel,
 } from "../../src/domain/lines.ts";
@@ -206,6 +207,30 @@ describe("耗时三态如实（§5.3 + D7）", () => {
     expect(d.text).toBe("");
     expect(d.text).not.toMatch(/20160|分钟/);
     expect(d.sec).toBe(1209600); // 数还在，只是不当场显示
+  });
+});
+
+describe("用量短句", () => {
+  it("步骤数可以省，走路步数、近似值和推算不能省", () => {
+    const result = doseSummary([
+      { value: 8000, unit: "步", what: "每日步数" },
+      { value: 1, unit: "次", what: "早晚各一次", approximate: true },
+      { value: 1, unit: "次", what: "早晚各一次", derived: { formula: "…" } },
+    ]);
+    expect(result.map((phrase) => phrase.amount)).toEqual(["约 1 次", "推算 1 次", "8000 步"]);
+  });
+
+  it("标题已写涂两遍，保留每平方厘米的用量", () => {
+    const c = card({
+      name: "打圈涂防晒霜两遍",
+      dose: [
+        { value: 2, unit: "mg/cm²", what: "每 1cm² 涂 2mg" },
+        { value: 2, unit: "次", what: "涂抹次数" },
+      ],
+    });
+    expect(doseSummary(cardLines(c, c.name, true).doses)).toEqual([
+      { label: "每平方厘米涂", amount: "2 mg" },
+    ]);
   });
 });
 

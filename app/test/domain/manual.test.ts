@@ -105,6 +105,13 @@ describe("按卡名也能搜到那一篇", () => {
     sections: [{ heading: "强光", md: "照够 2500 Lux。" }],
   };
 
+  it("精简标题后，新旧卡名都能搜到原文", () => {
+    const index = buildCardNameIndex([{ ...cards[0], name: "晒晨光", originalName: cards[0].name }]);
+    for (const query of ["晒晨光", "起床后晒 15 分钟晨光"]) {
+      expect(searchArticles([article], query, index)).toEqual([article]);
+    }
+  });
+
   it("索引里带上这一篇的卡名", () => {
     const index = buildCardNameIndex(cards);
     expect(index.get("body-care/sleep.md")).toEqual(["起床后晒 15 分钟晨光"]);

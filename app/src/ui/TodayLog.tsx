@@ -38,7 +38,6 @@ export interface TodayLogProps {
   expanded: string | null;
   onExpand: (cardId: string | null) => void;
   onToggle: (card: Card) => void;
-  dayOfMonth: number;
 
   reminders?: Reminder[];
   onRemindersChange?: ChangeReminders;
@@ -124,7 +123,6 @@ export function TodayLog({
   expanded,
   onExpand,
   onToggle,
-  dayOfMonth,
   reminders,
   onRemindersChange,
   onOpenArticle,
@@ -176,7 +174,6 @@ export function TodayLog({
               onRemindersChange={onRemindersChange}
               onOpenArticle={onOpenArticle}
               reminderSlot={isDaySlot(slot) ? slot : undefined}
-              dayOfMonth={dayOfMonth}
               cadence={cadenceOf(c.id)}
               onCadenceChange={(value) => onCadenceChange(c.id, value)}
               // 末尾除了「收起」还有哪颗键 —— 写进跳到末尾那颗键里，

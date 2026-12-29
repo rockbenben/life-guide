@@ -120,7 +120,7 @@ export async function expandLog(page) {
  * 点空态那个「放回起步的那几张」。
  */
 export async function seedToday(page) {
-  const seals = page.getByRole("button", { name: /盖上今天这一格|标记完成/ });
+  const seals = page.getByRole("button", { name: /标记完成/ });
   if ((await seals.count()) > 0) return await seals.count();
   const pack = page.getByRole("button", { name: /放回默认|放回默认的那几张|放回起步的那几张|先放几张进今天|先按时段放几张起步/ });
   if ((await pack.count()) === 0) {
@@ -135,41 +135,8 @@ export async function seedToday(page) {
   return await seals.count();
 }
 
-/** 卡片头部（点它展开）。勾选按钮是它的一部分，所以要避开。 */
-async function cardHead(article) {
-  // 手帖行：卡片头就是那颗名字键
-  const named = article.locator(".lg-name-btn");
-  if ((await named.count()) > 0) return named.first();
-  const explicit = article.locator('[role="button"]');
-  if ((await explicit.count()) > 0) return explicit.first();
-  // 卡片头若是真 <button>，就挑那个没有 aria-label 的（勾选按钮有 aria-label）
-  const fallback = article.locator("button:not([aria-label])");
-  if ((await fallback.count()) > 0) return fallback.first();
-  throw new Error("卡片里找不到可点击的卡片头");
-}
-
-/**
- * 展开一张卡。
- * 勾选按钮固定在卡片头左上角，点歪了会变成「标记完成」而不是展开，
- * 所以点击位置取勾选按钮右边一点。
- */
 export async function expandCard(article) {
-  const head = await cardHead(article);
-  const box = await head.boundingBox();
-  if (!box) throw new Error("卡片头部没有布局盒（不可见？）");
-
-  let x = box.width / 2;
-  const check = article.getByRole("button", { name: /标记完成|取消完成|盖上今天这一格|取消今天这一格/ });
-  if ((await check.count()) > 0) {
-    const cb = await check.first().boundingBox();
-    if (cb) {
-      x = Math.min(
-        Math.max(cb.x + cb.width - box.x + 30, 4),
-        Math.max(box.width - 4, 4),
-      );
-    }
-  }
-  await head.click({ position: { x, y: Math.max(4, Math.min(box.height / 2, 24)) } });
+  await article.locator(".lg-name").first().click();
 }
 
 /** 真的加载出来了的图片张数（naturalWidth > 0 才算加载成功）。 */

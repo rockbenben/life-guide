@@ -70,10 +70,86 @@ function viewMode(
       onToggle={() => {}}
       expanded={expanded}
       onExpand={() => {}}
-      dayOfMonth={24}
     />,
   );
 }
+
+describe("今天的精简卡片", () => {
+  it("收起时只用动作名去重剂量，展开后能读到完整做法和时段", () => {
+    const text = "用温水轻洗睫毛根部，每次 10 秒";
+    const card = makeCard({
+      name: "轻洗睫毛根部",
+      slot: "morning",
+      duration: { basis: "quote", sec: 10 },
+      remind: { text },
+      dose: [{ value: 10, unit: "秒", what: "每次清洗时长" }],
+    });
+    const summary = view(card, false);
+    expect(summary).toContain("轻洗睫毛根部");
+    expect(summary).toContain("10 秒");
+    expect(summary).not.toContain("每次清洗时长");
+    expect(summary).toContain(STOP);
+    expect(summary).not.toContain("早晨");
+    expect(summary).not.toContain("用温水");
+    expect(summary).not.toContain(INFO);
+
+    const open = view(card, true);
+    expect(open).toContain(text);
+    expect(open).toContain("早晨");
+    expect(open).toContain(INFO);
+    expect(open.match(/每次清洗时长/g)).toHaveLength(1);
+  });
+
+  it("先读早晚频率，不在「早晚各一次」前重复次数", () => {
+    const card = makeCard({
+      name: "轻洗睫毛根部",
+      dose: [
+        { value: 10, unit: "秒", what: "每次清洗时长" },
+        { value: 1, unit: "次", what: "早晚各一次" },
+        { value: 2, unit: "周", what: "连续做" },
+      ],
+    });
+    const text = view(card, false).replace(/<[^>]*>/g, "");
+    expect(text).toContain("早晚各一次，每次 10 秒，连做 2 周");
+    expect(text).not.toContain("1 次");
+  });
+
+  it("洗脸先读打泡时间和冲洗水温，步骤数留在完整剂量表里", () => {
+    const card = makeCard({
+      name: "用绵密泡沫洗脸",
+      dose: [
+        { value: 5, unit: "步", what: "洗脸步骤" },
+        { value: 32, valueMax: 34, unit: "℃", what: "温凉水冲洗脸部" },
+        { value: 2, unit: "分钟", what: "搓出绵密的泡" },
+      ],
+    });
+    const text = view(card, false).replace(/<[^>]*>/g, "");
+    expect(text).toContain("打泡 2 分钟，用 32～34 ℃ 的水冲洗");
+    expect(text).not.toContain("5 步");
+    expect(view(card, true)).toContain("洗脸步骤");
+    expect(view(card, true)).toContain("5 步");
+  });
+
+  it("标题中的用量只省去相同项，较小的数、近似值和推算仍能辨认", () => {
+    const card = makeCard({
+      name: "练习 15 分钟",
+      dose: [
+        { value: 15, unit: "分钟", what: "总时长" },
+        { value: 5, unit: "分钟", what: "热身" },
+        { value: 15, unit: "分钟", what: "放松", approximate: true },
+        { value: 2, unit: "次", what: "轮数", derived: { formula: "1 + 1" } },
+      ],
+    });
+    const summary = view(card, false);
+    expect(summary).not.toContain("总时长");
+    expect(summary).toContain("热身");
+    expect(summary).toContain("约 15 分钟");
+    expect(summary).toContain("推算 2 次");
+    const open = view(card, true);
+    expect(open).toContain("总时长");
+    expect(open).toContain("1 + 1");
+  });
+});
 
 describe("模式版本", () => {
   it("忙档只显示选中的步骤，并标出忙档", () => {
@@ -86,7 +162,8 @@ describe("模式版本", () => {
     });
     const html = viewMode(card, "busy", true);
     expect(html).toContain("忙档");
-    expect(html).toContain("忙档 · 1 步");
+    expect(html).toContain("共 1 步");
+    expect(html.match(/忙档/g)).toHaveLength(1);
     expect(html).toContain("用温水浸湿棉片");
     expect(html).not.toContain("用棉片轻擦眼睑");
   });
@@ -173,7 +250,8 @@ describe("疾病知识卡的时间栏", () => {
       steps: [{ text: "症状持续时咨询医生", duration: { basis: "quote", sec: 120 } }],
     }), true);
     expect(html).toMatch(/<ul class="lg-steps lg-points"/);
-    expect(html).toContain("跳到要点");
+    expect(html).toContain("<h3>要点");
+    expect(html).not.toContain("跳到要点");
     expect(html).toContain("症状持续时咨询医生");
     expect(html).not.toContain("开始计时");
     expect(html).not.toContain("lg-step-timer-dock");
@@ -181,8 +259,15 @@ describe("疾病知识卡的时间栏", () => {
   });
 });
 
-describe("印章的可访问名称", () => {
-  it("盖过印后，屏上的日期也要出现在可访问名称里", () => {
+describe("完成按钮", () => {
+  it("待办用空框表示，读屏名称包含具体动作", () => {
+    const html = view(makeCard({ name: "洗脸" }), false);
+    expect(html).toContain('aria-label="标记完成：洗脸"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).not.toContain("盖印");
+  });
+
+  it("完成后方框里只有对勾，读屏可按动作名撤销", () => {
     const html = render(
       <CardView
         card={makeCard()}
@@ -193,10 +278,11 @@ describe("印章的可访问名称", () => {
         onToggle={() => {}}
         expanded={false}
         onExpand={() => {}}
-        dayOfMonth={24}
       />,
     );
-    expect(html).toContain('aria-label="取消今天这一格（24）"');
+    expect(html).toContain('aria-label="取消完成：睑缘的清洁"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toMatch(/class="lg-seal"[^>]*><i aria-hidden="true"><svg/);
   });
 });
 
@@ -260,6 +346,25 @@ describe("R11：stop 级禁忌在收起态可见", () => {
     const html = view(card, true, ["age:senior"]);
     expect(html).toContain("70 岁以上");
     expect(html).not.toContain("age:senior");
+  });
+
+  it("补涂间隔移出标题后仍显示在用量行", () => {
+    const text = "如果仍需要防晒，涂后约 2～3 小时补涂。";
+    const card = makeCard({ id: "sunscreen-reapply", name: "补涂防晒霜", remind: { text }, cautions: [] });
+    expect(view(card, false)).toContain(text);
+  });
+
+  it("分组短标题在展开后保持不变，完整动作仍可读", () => {
+    const text = "防跌倒——单脚站立、提踵、深蹲";
+    const card = makeCard({
+      segments: [{ id: "bone-senior", when: ["age:senior"], action: { text } }],
+    });
+    const folded = view(card, false, ["age:senior"]);
+    const open = view(card, true, ["age:senior"]);
+    expect(folded).toContain("做防跌倒训练");
+    expect(folded).not.toContain(text);
+    expect(open).toContain("做防跌倒训练");
+    expect(open).toContain(text);
   });
 
   it("分档换动作时，收起态显示换后的那个动作，不显示被换掉的 remind", () => {
@@ -414,7 +519,7 @@ describe("R11：stop 级禁忌在收起态可见", () => {
   });
 
   it("疾病卡不给盖章，普通卡给", () => {
-    expect(view(makeCard(), false)).toContain("盖上今天这一格");
+    expect(view(makeCard(), false)).toContain("标记完成");
     const html = render(
       <CardView
         card={makeCard()}
@@ -428,7 +533,7 @@ describe("R11：stop 级禁忌在收起态可见", () => {
         readOnly
       />,
     );
-    expect(html).not.toContain("盖上今天这一格");
+    expect(html).not.toContain("标记完成");
   });
 
   it("展开态尾部有回到清单的出口（U4）", () => {
@@ -455,7 +560,7 @@ describe("R11：stop 级禁忌在收起态可见", () => {
  * 卡上能设自己的提醒（用户问过「卡片在哪设置定时提醒」）。
  *
  * 收起的卡上不摆提醒那一行 —— 提醒是展开后才用的东西，
- * 收起态只留名 / 做什么 / 剂量三行（那条契约别破）。
+ * 收起态只留动作、用量和安全提示。
  */
 describe("「做什么」与名重复时", () => {
   const dup = {
@@ -466,13 +571,38 @@ describe("「做什么」与名重复时", () => {
 
   it("收起态不把同一句话说两遍", () => {
     const html = view(makeCard(dup), false);
-    expect(html.match(/每天酒精不超过 20～25 克/g)).toHaveLength(1);
+    expect(html.replace(/<[^>]+>/g, "").match(/每天酒精不超过 20～25 克/g)).toHaveLength(1);
   });
 
-  it("展开态仍然读得到原文（D2：收起态省了，原文不许消失）", () => {
+  it("展开态由标题保留完整原句，不再重列做什么", () => {
     const html = view(makeCard(dup), true);
-    expect(html).toContain("做什么");
-    expect(html).toContain("每天酒精不超过 20～25 克");
+    expect(html).not.toContain("做什么");
+    expect(html.replace(/<[^>]+>/g, "").match(/每天酒精不超过 20～25 克/g)).toHaveLength(1);
+  });
+
+  it("步骤排在用量之前，同一句提醒、说明和就医提示都只出现一次", () => {
+    const text = "用温水洗净双手";
+    const html = view(makeCard({
+      remind: { text: text + "。" },
+      steps: [{ text }],
+      effect: { text },
+      notices: [{ text: "及时就医", level: "seek-care" }],
+      dose: [{ value: 10, unit: "秒", what: "清洗时长" }],
+    }), true);
+    expect(html.match(/用温水洗净双手/g)).toHaveLength(1);
+    expect(html.match(/及时就医/g)).toHaveLength(1);
+    expect(html.indexOf("及时就医")).toBeLessThan(html.indexOf(text));
+    expect(html.indexOf(text)).toBeLessThan(html.indexOf("<details"));
+    expect(html.indexOf("<details")).toBeLessThan(html.indexOf("清洗时长"));
+  });
+
+  it("没有步骤的自定义习惯直接显示做法，不生成空白折叠区", () => {
+    const html = view(makeCard({
+      customName: "读书", remind: { text: "读完一章" }, steps: [], cautions: [],
+    }), true);
+    expect(html).toContain("读完一章");
+    expect(html).not.toContain("怎么做");
+    expect(html).not.toContain("<details");
   });
 });
 

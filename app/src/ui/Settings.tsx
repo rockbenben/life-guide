@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { ConditionPanel, type ConditionProps } from "./Conditions.tsx";
+import { UiIcon } from "./UiIcon.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
 import { buildIcs, downloadIcs } from "../domain/ics.ts";
 import {
@@ -353,15 +354,15 @@ export function Settings({
         </div>
 
         <nav class="lg-settings-index" aria-label="常用设置">
-          {[
+          {([
             ["conditions", "条件"], ["reminders", "提醒"],
             ["backup", "备份与恢复"], ["sync", "多设备同步"],
-          ].map(([id, label]) => (
+          ] as const).map(([id, label]) => (
             <button key={id} type="button" onClick={() => {
               const heading = document.getElementById("settings-" + id);
               heading?.focus({ preventScroll: true });
               heading?.scrollIntoView({ block: "start" });
-            }}>{label}</button>
+            }}><UiIcon name={id === "conditions" ? "settings" : id} />{label}</button>
           ))}
         </nav>
 

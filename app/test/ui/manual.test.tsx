@@ -153,7 +153,8 @@ describe("手册列表", () => {
     const html = render(
       <Manual articles={[makeArticle()]} cards={[]} path={null} onPath={() => {}} />,
     );
-    expect(html).toContain('<main class="lg-shell">');
+    const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
+    expect(main).toContain("睑缘清洗");
   });
 
   it("快照的 README 是目录页，不当文章铺出来", () => {

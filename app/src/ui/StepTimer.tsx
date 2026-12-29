@@ -261,7 +261,7 @@ export function StepTimer({
               {`已完成 ${completed.size}/${timings.length} 步`}
             </span>
           </div>
-          {current ? (
+          {current && activeIndex != null ? (
             <span class="lg-steptimer-what">{current.text}</span>
           ) : null}
           {/* 正计时的那一步把「要等多久」摆出来 —— 读数只有「已经过了多久」 */}

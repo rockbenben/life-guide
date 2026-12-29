@@ -11,6 +11,8 @@ import path from "node:path";
 import type { ArticleCards, Card } from "./cards/load.ts";
 import { checkReviewSignature } from "./budget.ts";
 import { parseMarkdown } from "./source/parse.ts";
+import { cardTitles } from "./card-titles.ts";
+import { guideFor } from "./step-guides.ts";
 import { defaultRoutineIds } from "./default-routine.ts";
 
 export interface ManualIndexEntry {
@@ -67,6 +69,7 @@ export type BuiltCard = Omit<
   | "review"
   | "images"
 > & {
+  originalName?: string;
   remind: { text: string };
   effect?: { text: string } | null;
   dose?: {
@@ -79,6 +82,7 @@ export type BuiltCard = Omit<
     derived?: { formula: string };
   }[];
   steps: { id?: string; text: string; images?: string[] }[];
+  guide?: ReturnType<typeof guideFor>;
   cautions?: { level: "stop" | "with-doctor" | "info"; text: string }[];
   notices?: { level: "seek-care" | "with-doctor" | "info"; text: string }[];
   variants?: Card["variants"];
@@ -180,6 +184,7 @@ function localizeMarkdown(
  * 引文本身 351 KB，占剥之前那份的 40%（同一段原文存了两遍）。
  */
 function stripQuotes(card: Card): BuiltCard {
+  const title = card.name && cardTitles.get(card.name);
   const { quote: _q1, ...remind } = card.remind;
   const effect = card.effect
     ? (({ quote: _q2, ...rest }) => rest)(card.effect)
@@ -190,7 +195,8 @@ function stripQuotes(card: Card): BuiltCard {
     formerIds: card.formerIds,
     source: card.source,
     // 屏上显示的动作名（没有就让它在 App 里回落到小节名）
-    name: card.name,
+    name: title ?? card.name,
+    originalName: title ? card.name : undefined,
     slot: card.slot,
     recipe: card.recipe,
     remind,
@@ -202,6 +208,7 @@ function stripQuotes(card: Card): BuiltCard {
     duration: card.duration
       ? (({ quote: _q, ...rest }) => rest)(card.duration)
       : card.duration,
+    guide: guideFor(card),
     steps: card.steps.map((s) => {
       const { quote: _q, ...rest } = s;
       // 步级时长的引文同样剥掉（跟卡级 duration 一个规矩）

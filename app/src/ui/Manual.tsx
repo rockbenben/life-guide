@@ -295,144 +295,152 @@ export function Manual({
   }
 
   return (
-    <main class="lg-shell">
-      <div class="lg-topbar">
-        <h1 class="lg-h1" ref={headingRef} tabIndex={-1}>手册</h1>
-        <span class="lg-dateline tabular">
-          {searchSummary(query, category, pieces.length, found.length)}
-        </span>
-      </div>
+    <main class="lg-shell lg-library-layout">
+      <div class="lg-library-index">
+        <div class="lg-topbar">
+          <h1 class="lg-h1" ref={headingRef} tabIndex={-1}>手册</h1>
+          <span class="lg-dateline tabular">
+            {searchSummary(query, category, pieces.length, found.length)}
+          </span>
+        </div>
 
-      <div class="lg-searchwrap">
-        <UiIcon name="search" />
-        <input
-          ref={searchRef}
-          class="lg-search"
-          type="search"
-          placeholder="搜标题或正文，也可搜动作名（Ctrl+K）"
-          aria-label="搜索手册"
-          value={query}
-          onFocus={() => onNeedManual?.()}
-          onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-        />
-        {/* 自己画清除键：浏览器原生那颗只有 9×7px，颜色还不算令牌表里的。 */}
-        {query ? (
-          <button
-            class="lg-searchclear"
-            onClick={() => setQuery("")}
-            aria-label="清空搜索"
-            title="清空搜索"
-          >
-            ×
-          </button>
-        ) : null}
-      </div>
-
-      {query.trim() && !fullLoaded ? (
-        <p class="lg-pool" role="status">
-          {manualState === "error"
-            ? "全文没加载出来，先按标题找；"
-            : "正文还在加载，先按标题找；加载完会自动补上正文匹配。"}
-          {manualState === "error" && onRetry ? (
-            <button class="lg-linkbtn" onClick={onRetry}>
-              重试
+        <div class="lg-searchwrap">
+          <UiIcon name="search" />
+          <input
+            ref={searchRef}
+            class="lg-search"
+            type="search"
+            placeholder="搜标题或正文、动作名"
+            title="搜索手册（Ctrl+K 或 ⌘K）"
+            aria-label="搜索手册"
+            value={query}
+            onFocus={() => onNeedManual?.()}
+            onInput={(e) => {
+              setQuery(e.currentTarget.value);
+              window.scrollTo(0, 0);
+            }}
+          />
+          {/* 自己画清除键：浏览器原生那颗只有 9×7px，颜色还不算令牌表里的。 */}
+          {query ? (
+            <button
+              class="lg-searchclear"
+              onClick={() => {
+                setQuery("");
+                searchRef.current?.focus();
+                window.scrollTo(0, 0);
+              }}
+              aria-label="清空搜索"
+              title="清空搜索"
+            >
+              ×
             </button>
           ) : null}
-        </p>
-      ) : null}
-
-      <div class="lg-library-layout">
-        <div class="lg-library-index">
-          <div class="lg-cats" role="group" aria-label="分类">
-            {cats.map((c) => (
-              <button
-                key={c.id}
-                class="lg-cat"
-                aria-pressed={c.id === category}
-                onClick={() => setCategory(c.id)}
-              >
-                {c.label}
-                <span class="tabular">{c.count}</span>
-              </button>
-            ))}
-          </div>
-
-          {common.length && !query.trim() && category === "all" ? (
-            <details class="lg-common">
-              <summary class="lg-fold-sum">从常用动作加入日常</summary>
-              <p class="lg-common-key">点动作加入日常，带勾的已经加入。</p>
-              <div class="lg-commontags" role="group" aria-label="常用的动作">
-                {common.map((c) => {
-                  const name = shownNames.get(c.id) ?? cardName(c);
-                  const inRoutine = routineIds?.includes(c.id) ?? false;
-                  return (
-                    <button
-                      key={c.id}
-                      class="lg-commontag"
-                      aria-pressed={inRoutine}
-                      disabled={inRoutine}
-                      onClick={() => onAddToRoutine?.(c.id)}
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-            </details>
-          ) : null}
-
         </div>
-        {found.length === 0 ? (
-          awaitingBody ? null : (
-            <div class="lg-empty">
-              <h2>没有匹配的文章</h2>
-              <p>换个词试试，或者点上面的分类翻。</p>
-              <div class="lg-btn-row">
-                <button
-                  class="lg-btn lg-btn-ghost"
-                  onClick={() => {
-                    setQuery("");
-                    setCategory("all");
-                  }}
-                >
-                  {category === "all" ? "清空搜索" : "清掉筛选"}
-                </button>
-              </div>
+
+        {query.trim() && !fullLoaded ? (
+          <p class="lg-pool" role="status">
+            {manualState === "error"
+              ? "全文没加载出来，先按标题找；"
+              : "正文还在加载，先按标题找；加载完会自动补上正文匹配。"}
+            {manualState === "error" && onRetry ? (
+              <button class="lg-linkbtn" onClick={onRetry}>
+                重试
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+
+        <div class="lg-cats" role="group" aria-label="分类">
+          {cats.map((c) => (
+            <button
+              key={c.id}
+              class="lg-cat"
+              aria-pressed={c.id === category}
+              onClick={() => {
+                setCategory(c.id);
+                window.scrollTo(0, 0);
+              }}
+            >
+              {c.label}
+              <span class="tabular">{c.count}</span>
+            </button>
+          ))}
+        </div>
+
+        {common.length && !query.trim() && category === "all" ? (
+          <details class="lg-common">
+            <summary class="lg-fold-sum">从常用动作加入日常</summary>
+            <p class="lg-common-key">点动作加入日常，带勾的已经加入。</p>
+            <div class="lg-commontags" role="group" aria-label="常用的动作">
+              {common.map((c) => {
+                const name = shownNames.get(c.id) ?? cardName(c);
+                const inRoutine = routineIds?.includes(c.id) ?? false;
+                return (
+                  <button
+                    key={c.id}
+                    class="lg-commontag"
+                    aria-pressed={inRoutine}
+                    disabled={inRoutine}
+                    onClick={() => onAddToRoutine?.(c.id)}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
             </div>
-          )
-        ) : (
-          <ul class="lg-arts">
-            {found.map((a) => (
-              <li key={a.path}>
-                <button
-                  class="lg-art"
-                  ref={openerPath.current === a.path ? openerButton : undefined}
-                  onClick={() => {
-                    openerPath.current = a.path;
-                    onPath(a.path);
-                  }}
-                >
-                  <span class="lg-art-t">{a.title}</span>
-                  <span class="lg-art-m">
-                    {categoryOf(a.path) ? <span>{categoryOf(a.path)!.label}</span> : null}
-                    {cardCounts.get(a.path)?.habits ? (
-                      <span class="lg-badge" data-k="act">
-                        {cardCounts.get(a.path)?.habits} 个动作能照着做
-                      </span>
-                    ) : null}
-                    {cardCounts.get(a.path)?.recipes ? (
-                      <span class="lg-badge">有食谱与做法</span>
-                    ) : null}
-                    {a.kind === "condition" ? (
-                      <span class="lg-badge" data-k="cond">疾病知识</span>
-                    ) : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+          </details>
+        ) : null}
       </div>
+      {found.length === 0 ? (
+        awaitingBody ? null : (
+          <div class="lg-empty">
+            <h2>没有匹配的文章</h2>
+            <p>换个词试试，或者选别的分类。</p>
+            <div class="lg-btn-row">
+              <button
+                class="lg-btn lg-btn-ghost"
+                onClick={() => {
+                  setQuery("");
+                  setCategory("all");
+                }}
+              >
+                {category === "all" ? "清空搜索" : "清掉筛选"}
+              </button>
+            </div>
+          </div>
+        )
+      ) : (
+        <ul class="lg-arts">
+          {found.map((a) => (
+            <li key={a.path}>
+              <button
+                class="lg-art"
+                ref={openerPath.current === a.path ? openerButton : undefined}
+                onClick={() => {
+                  openerPath.current = a.path;
+                  onPath(a.path);
+                }}
+              >
+                <span class="lg-art-t">{a.title}</span>
+                <span class="lg-art-m">
+                  {categoryOf(a.path) ? <span>{categoryOf(a.path)!.label}</span> : null}
+                  {cardCounts.get(a.path)?.habits ? (
+                    <span class="lg-badge" data-k="act">
+                      {cardCounts.get(a.path)?.habits} 个动作能照着做
+                    </span>
+                  ) : null}
+                  {cardCounts.get(a.path)?.recipes ? (
+                    <span class="lg-badge">有食谱与做法</span>
+                  ) : null}
+                  {a.kind === "condition" ? (
+                    <span class="lg-badge" data-k="cond">疾病知识</span>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   );
 }

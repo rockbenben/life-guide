@@ -48,7 +48,6 @@ function view(card: Card, expanded: boolean): string {
       onToggle={() => {}}
       expanded={expanded}
       onExpand={() => {}}
-      dayOfMonth={24}
     />,
   );
 }
@@ -87,9 +86,10 @@ describe("计时器自己", () => {
     expect(html).toContain("已完成 0/2 步");
   });
 
-  it("显示当前那一步的原文（用户看得见现在该做哪一步）", () => {
-    const html = render(<StepTimer steps={TIMED_STEPS} title="血管拉伸" cardId="vessel" />);
-    expect(html).toContain("压上去");
+  it("开始计时前，第一步只在步骤列表中出现一次", () => {
+    const html = view(makeCard({ steps: TIMED_STEPS }), true);
+    expect(html.match(/压上去/g)).toHaveLength(1);
+    expect(html).not.toContain("lg-steptimer-what");
   });
 
   it("没有带时长的步骤 → 什么都不摆", () => {

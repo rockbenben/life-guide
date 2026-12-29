@@ -119,7 +119,7 @@ export function buildCardNameIndex(cards: Card[], shown?: Map<string, string>): 
     const marker = "the-savvy-life-manual/";
     const rel = p.includes(marker) ? p.slice(p.indexOf(marker) + marker.length) : p;
     const list = index.get(rel) ?? [];
-    for (const label of [original.get(c.id), shown?.get(c.id)]) {
+    for (const label of [original.get(c.id), shown?.get(c.id), c.originalName]) {
       if (label && !list.includes(label)) list.push(label);
     }
     index.set(rel, list);

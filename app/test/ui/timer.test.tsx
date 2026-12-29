@@ -37,7 +37,6 @@ function view(card: Card, expanded: boolean, mode: "normal" | "busy" = "normal")
       onToggle={() => {}}
       expanded={expanded}
       onExpand={() => {}}
-      dayOfMonth={24}
     />,
   );
 }

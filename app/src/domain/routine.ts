@@ -96,6 +96,8 @@ export interface Card {
    * 这时由内容层另起一个动作名（≤16 字，界面那一行放得下）。
    */
   name?: string;
+  /** 简化前的标题，保留给手册搜索。 */
+  originalName?: string;
   review?: { by: string; date: string; hash: string } | null;
   slot?: CardSlot;
   recipe?: true;
@@ -136,6 +138,11 @@ export interface Card {
     quote?: string | string[];
     formula?: string;
   } | null;
+  /** 针对已审核版本的操作短句，source 指向本卡未筛选的步骤。 */
+  guide?: {
+    intro?: { source: number; text: string };
+    actions: { source: number; lines: string[]; bind?: number }[];
+  };
   steps: Step[];
   cautions?: { level: "stop" | "with-doctor" | "info"; text: string; quote?: string | string[] }[];
   /** 疾病类卡片的提示分级（AGENTS.md §5.4）；practice 卡没有这个字段 */
@@ -207,4 +214,22 @@ export function skipped(card: Pick<Card, "variants">, mode: Mode): boolean {
  */
 export function addToRoutine(myRoutine: string[], cardId: string): string[] {
   return myRoutine.includes(cardId) ? myRoutine : [...myRoutine, cardId];
+}
+
+/** 先按模式选择原步骤，再排操作顺序。拆开的准备动作不重复图片和计时。 */
+export function guideSteps(guide: Card["guide"], steps: ResolvedStep[]): { actions: ResolvedStep[]; intro?: string } {
+  const included = steps.filter((step) => step.included);
+  if (!guide || included.some((step) => step.replaced)) return { actions: included };
+  const actions = guide.actions.flatMap(({ source, lines, bind }) => {
+    const step = steps[source];
+    if (!step?.included) return [];
+    if (!lines.length) return [step];
+    return lines.map((text, index) => index === (bind ?? lines.length - 1)
+      ? { ...step, text }
+      : { text, included: true });
+  });
+  // 空清单表示所有要点都已在卡头警示中展示。仅因模式筛空时才回退。
+  if (!actions.length && guide.actions.length) return { actions: included };
+  const intro = guide.intro;
+  return { actions, intro: intro && steps[intro.source]?.included ? intro.text : undefined };
 }

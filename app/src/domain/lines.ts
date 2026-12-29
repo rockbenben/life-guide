@@ -1,5 +1,5 @@
 /**
- * 收起态那一行的「三行契约」：名 / 做什么 / 剂量。
+ * 今天的清单用动作名和剂量作摘要，手册另外保留「做什么」。
  *
  * 为什么要有这个文件：实测过，LLM 草稿的 remind.text 中位 21 字、p90 32 字、
  * 最长 54 字，直接当标题会让每张卡占 2–4 行粗体，行形随数据而变；
@@ -68,11 +68,24 @@ export function actionName(card: Pick<Card, "remind" | "id">): string {
   return first.length > NAME_MAX ? first.slice(0, NAME_MAX) + "…" : first;
 }
 
+// 分档会替换整套动作。用原句匹配，未收录的新做法仍沿用原文。
+const segmentTitles = new Map([
+  ["深蹲一类的力量训练", "做深蹲等力量训练"],
+  ["防跌倒——单脚站立、提踵、深蹲", "做防跌倒训练"],
+  ["孩子可以放心用力，重要的是别让便子积在直肠里。", "提醒孩子及时排便"],
+  ["先咨询医生再服用花粉过敏药", "花粉用药前咨询医生"],
+  ["查看女性月经期栏的铁推荐摄入量。", "查经期铁摄入量"],
+  ["孕期与哺乳期在基础推荐摄入量上另加铁。", "查孕期和哺乳期补铁量"],
+  ["关注妊产期比同龄人更高的锌推荐摄入量", "查妊产期锌摄入量"],
+  ["将黑咖啡饮用量压到一天 1 杯", "限制黑咖啡用量"],
+  ["特别推荐给孕妇使用抱枕", "孕期用抱枕侧睡"],
+]);
+
 /** 做法尚未确定时，默认卡名和篇名里的剂量都不能当作动作名。 */
 export function segmentName(match: MatchResult): string | undefined {
   if (!match.matched.length) return undefined;
   const label = match.segment?.action?.text?.trim() || "查看适用分组";
-  return label.length > NAME_MAX ? label.slice(0, NAME_MAX) + "…" : label;
+  return segmentTitles.get(label) ?? (label.length > NAME_MAX ? label.slice(0, NAME_MAX) + "…" : label);
 }
 
 /**
@@ -263,17 +276,7 @@ function overlap(what: string, shown: string): number {
  * 上限三条不是审美：超过三条这一行就比「做什么」还长，
  * 而完整的剂量表在展开态的「用法用量」里，一条都不会少。
  */
-export function doseLines(
-  card: Pick<Card, "dose">,
-  shown: string,
-): {
-  value: number;
-  valueMax?: number;
-  unit: string;
-  what: string;
-  /** 原文是近似值 —— 类型里得留着它，不然运行时带着、类型上却看不见 */
-  approximate?: boolean;
-}[] {
+export function doseLines(card: Pick<Card, "dose">, shown: string) {
   const out = (card.dose ?? []).filter(
     (d) => !shown.includes(flat(`${d.value}${d.unit}`)) && overlap(d.what, shown) < 0.75,
   );
@@ -295,6 +298,114 @@ export function doseValueText(d: {
 }): string {
   const range = d.valueMax !== undefined ? `${d.value}～${d.valueMax}` : `${d.value}`;
   return `${d.approximate ? "约 " : ""}${range} ${d.unit}`;
+}
+
+// 收起时按日常说法读用量。展开的剂量表仍用原名目和完整单位。
+const doseLabels: Record<string, string> = {
+  起床后接受光照的时限: "起床后",
+  光照强度: "光照至少",
+  每次清洗时长: "每次",
+  每次照光时长: "至少照",
+  踮脚: "每天",
+  每次整套时长: "每次",
+  每天练习频次: "每天",
+  转移注意力的最短时间: "至少",
+  第一杯饮用时长: "用时",
+  一天合计补铁量: "每天共补铁",
+  每次如厕目标时长: "每次目标",
+  脚趾闭合和展开: "每天至少",
+  每天额外增加的膳食纤维量: "每天多吃",
+  咬肌按摩时长: "按摩",
+  每周累计稍快走时长: "每周快走",
+  每天在正餐里加入的卡片数: "每天至少选",
+  每餐蛋白质目标: "每餐至少",
+  呼吸: "先做",
+  男性提高生活习惯病风险的日均纯酒精量约值: "日均纯酒精风险量：男性约",
+  女性提高生活习惯病风险的日均纯酒精量约值: "女性约",
+  每日巧克力目标重量: "共",
+  每天绿色猕猴桃的用量: "每天",
+  每日推荐量: "每天",
+  每次练习时长: "每次",
+  每次运动时长的: "每次运动",
+  每日润唇膏涂抹总次数: "每天共涂",
+  双侧盘腿拉伸总次数: "两侧共做",
+  板巧克力总用量: "板巧克力共",
+  每个部位涂抹: "每处涂",
+  仰脸张嘴保持时长: "仰头张嘴保持",
+  连续做: "连做",
+  每个鼻孔: "每侧冲洗",
+  睡前坚持: "坚持",
+  热水浴水温: "水温",
+  睡前安排时间: "睡前",
+  热水浴时长: "泡",
+  搓出绵密的泡: "打泡",
+  整套训练每日组数: "每天练",
+  整套训练每周最少练习天数: "每周至少练",
+  该动作左右交替次数: "左右交替",
+  该动作每侧次数: "每侧做",
+  该动作次数: "做",
+  所有训练早晚各做的组数: "早晚各做",
+  连续练习周期: "连续练习",
+  连续坚持时长: "坚持",
+  托起脸颊向上提拉时的保持时长: "提拉脸颊保持",
+  按压颞部时的保持时长: "按压颞部保持",
+  拉伸动作: "共",
+  每个动作两足各: "每个动作双脚各做",
+  每组动作次数: "每组",
+  每组循环次数: "每组",
+  每次按压的保持时长: "每次按住",
+  每组速走时长: "每组快走",
+  每组普通步行时长: "再正常走",
+  整套做完大约: "全程约",
+  每日如厕次数: "每天",
+  饭后去厕所时间: "饭后",
+  每日饮水目标范围: "每天喝水",
+  每日牛奶份量: "牛奶",
+  每日巧克力目标颗数: "每天吃",
+  每张卡片提供的钾量: "每张含钾",
+  每天额外补钾的目标量: "每天额外补钾",
+  每日蛋白质摄入量目安: "建议摄入",
+  每日黑咖啡饮用量: "每天喝黑咖啡",
+  "不晒太阳、仅靠饮食摄取时的每日建议摄入量": "只靠饮食时建议每天摄入",
+  下午加餐的烤红薯份量: "下午吃烤红薯",
+  烤红薯的补铁量: "烤红薯补铁",
+};
+
+interface DosePhrase {
+  label: string;
+  amount?: string;
+  suffix?: string;
+}
+
+function dosePhrase(d: CardLines["doses"][number]): DosePhrase {
+  const amount = (d.derived ? "推算 " : "") + doseValueText(d);
+  const what = d.what;
+  if (what === "早晚各一次") {
+    return amount === "1 次" ? { label: what } : { label: "早晚各", amount };
+  }
+  if (what === "早晚各涂一次" && amount === "2 次/天") return { label: what };
+  if (what === "整套动作数量") return { label: "共", amount, suffix: "动作" };
+  if (what === "温凉水冲洗脸部") return { label: "用", amount, suffix: "的水冲洗" };
+  if (what === "饭后至少避免躺下的时长") return { label: "饭后至少", amount, suffix: "内别躺下" };
+  if (what === "每碗白米饭换成糙米饭" && amount === "1 碗") return { label: "每碗白饭换成", amount, suffix: "糙米饭" };
+  if (what === "每 1cm² 涂 2mg" && d.unit === "mg/cm²") {
+    return { label: "每平方厘米涂", amount: amount.replace("/cm²", "") };
+  }
+  if (what === "每天早晚各 " + amount + "练习") return { label: "早晚各练", amount };
+  if (what === "每个动作各做 " + amount) return { label: "每个动作做", amount };
+  if (what === "整套动作每天早晚各做 " + amount) return { label: "早晚各做", amount };
+  if (what === "用量标准是一个指尖单元") return { label: "用量标准", amount, suffix: "（指尖单元）" };
+  const label = doseLabels[what] ?? what.replace(/的?(?:时长|次数|组数|用时|用量|份量)$/, "");
+  return { label, amount };
+}
+
+/** 先读频率和准备动作。步骤数留在展开态，步行的步数仍是用量。 */
+export function doseSummary(doses: CardLines["doses"]): DosePhrase[] {
+  const first = (what: string) => ["早晚各一次", "搓出绵密的泡", "睡前安排时间"].includes(what);
+  return doses
+    .filter((d) => !(d.unit === "步" && d.what.endsWith("步骤")))
+    .sort((a, b) => Number(first(b.what)) - Number(first(a.what)))
+    .map(dosePhrase);
 }
 
 export type DurationState = "known" | "derived" | "unknown" | "suspicious";
@@ -347,30 +458,43 @@ export function shownTextOf(
   return [flat(name), flat(durText), ...doses.map((d) => String(d.value))].join(" ");
 }
 
-/** 一张卡的收起态三行。 */
+/** 一张卡的收起态摘要。 */
 export interface CardLines {
   name: string;
   doText: string;
-  doses: {
-    value: number;
-    valueMax?: number;
-    unit: string;
-    what: string;
-    approximate?: boolean;
-  }[];
+  doses: NonNullable<Card["dose"]>;
   duration: DurationLabel;
 }
 
 /**
- * 一张卡的收起态三行。
+ * 一张卡的收起态摘要。
  *
  * `displayName` 是屏上真正显示的那个名（父组件算好的：撞车时会回落成
  * 「这张卡在做什么」的首句）。去重要对着**屏上那个名**算 ——
  * 对着别的名算，重复的照样会留在屏上。
  */
-export function cardLines(card: Card, displayName?: string): CardLines {
+export function cardLines(card: Card, displayName?: string, compact = false): CardLines {
   const name = displayName?.trim() || cardName(card);
   const duration = durationLabel(card);
+  // 今天的动作名已经说明做什么。耗时和说明移到展开态后，只有标题能参与去重。
+  if (compact && card.name?.trim()) {
+    const title = flat(name);
+    const doses = (card.dose ?? []).filter((d) => {
+      if (d.derived) return true;
+      const amount = flat(doseValueText(d));
+      if (d.what === "涂抹次数" && amount === "2次" && title.includes("两遍")) return false;
+      if (amount === "1茶匙" && title.includes("一茶匙")) return false;
+      if (d.what === "每天练习频次" && title.includes("每天" + amount.replace(/回$/, "次"))) return false;
+      if (amount === "1次" && d.what.includes("早晚各") && /早晚各做?一次/.test(title)) return false;
+      const at = title.indexOf(amount);
+      // 「15 分钟」没有说过「5 分钟」，换算值还要标「推算」。
+      return at < 0 || (at > 0 && /[0-9.～]/.test(title[at - 1]));
+    });
+    // 总量优先于单项贡献，完整明细仍在展开态。
+    const total = doses.find((d) => d.what === "一天合计补铁量");
+    if (total) doses.unshift(...doses.splice(doses.indexOf(total), 1));
+    return { name, doText: "", doses: doses.slice(0, DOSE_MAX), duration };
+  }
   // 两遍去重：先按「名 + 耗时 + 剂量里的数」削掉做什么中的重复数字，
   // 再按「名 + 耗时 + 做什么」削掉剂量里那半句重复的 what
   //（实测：3T 那行的 what「早晚各涂一次」与做什么整句一字不差）。

@@ -7,6 +7,8 @@
  * DOM 结构照旧 —— 样式与验收脚本都指着这些类名。
  */
 import { useState } from "preact/hooks";
+import { DayLandscape } from "./DayLandscape.tsx";
+import { UiIcon } from "./UiIcon.tsx";
 import { ConditionBar } from "./Conditions.tsx";
 import { HabitForm } from "./HabitForm.tsx";
 import { SLOT_LABELS, SWITCHABLE_SLOTS, type Slot } from "../domain/day.ts";
@@ -101,6 +103,7 @@ export function TodaySidebar({
   return (
     <div class="lg-aside">
       <header class="lg-day-cover" data-slot={slot}>
+        <DayLandscape slot={slot} />
         <div class="lg-day-title">
           <h1 class="lg-h1">今天</h1>
           <span>{dayDate.toLocaleDateString("zh-CN", { weekday: "long" })}</span>
@@ -119,7 +122,7 @@ export function TodaySidebar({
             title={s === clockSlot ? "现在就是这个时段" : "看看这一段该做什么"}
             onClick={() => onSlotPick(s === clockSlot ? null : s)}
           >
-            {SLOT_LABELS[s]}
+            <UiIcon name={s} />{SLOT_LABELS[s]}
             {s === clockSlot ? <small>现在</small> : null}
           </button>
         ))}
@@ -130,14 +133,14 @@ export function TodaySidebar({
       {loading || !routine.ready || !(mineCount || doneToday || activeDays) ? null : (
         <div class="lg-overview">
           <span class="lg-stat">
-            这一段 <b class="tabular">{mineCount}</b> 个动作
+            本段 <b class="tabular">{mineCount}</b> 项
             {/* 收着的时候说清先铺了几张 —— 不然「34 个动作」看着像 34 件事都要做 */}
             {!logOpen && logShown != null && logShown < mineCount ? (
-              <span class="lg-stat-note">（先铺 {logShown} 张）</span>
+              <span class="lg-stat-note">（先显示 {logShown} 张）</span>
             ) : null}
           </span>
           <span class="lg-stat">
-            今天已盖 <b class="tabular">{doneToday}</b> 印
+            <UiIcon name="check" />今天已完成 <b class="tabular">{doneToday}</b> 件
           </span>
           {activeDays > 0 ? (
             <span class="lg-stat">
@@ -173,7 +176,7 @@ export function TodaySidebar({
           <button class="lg-cond lg-manage-toggle"
             aria-controls="routine-tools" aria-expanded={manageOpen}
             onClick={() => setManageOpen(!manageOpen)}>
-            管理日常
+            <UiIcon name="list" />管理日常
           </button>
         )}
       </ConditionBar>
@@ -193,7 +196,7 @@ export function TodaySidebar({
             }
             onClick={onSorting}
           >
-            调顺序
+            <UiIcon name="order" />调顺序
           </button>
           <button
             class="lg-btn lg-btn-ghost lg-sortbtn"
@@ -205,7 +208,7 @@ export function TodaySidebar({
             }
             onClick={onRestoreDefault}
           >
-            放回默认
+            <UiIcon name="reset" />放回默认
           </button>
           <button
             class="lg-btn lg-btn-ghost lg-sortbtn lg-addhabit"
@@ -213,7 +216,7 @@ export function TodaySidebar({
               onHabitForm(habitForm?.mode === "new" ? null : { mode: "new" })
             }
           >
-            加自己的习惯
+            <UiIcon name="plus" />加自己的习惯
           </button>
         </div>
       ) : null}
